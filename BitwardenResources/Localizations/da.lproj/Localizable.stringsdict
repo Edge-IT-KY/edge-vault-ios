@@ -14,9 +14,9 @@
         <key>NSStringFormatValueTypeKey</key>
         <string>d</string>
         <key>one</key>
-        <string>Bitwarden kunne ikke dekryptere %d vault-element.</string>
+        <string>Edge IT Vault kunne ikke dekryptere %d vault-element.</string>
         <key>other</key>
-        <string>Bitwarden kunne ikke dekryptere %d vault-elementer.</string>
+        <string>Edge IT Vault kunne ikke dekryptere %d vault-elementer.</string>
       </dict>
     </dict>
     <!-- A message indicating the minimum length of a master password in characters. -->

@@ -14,9 +14,9 @@
         <key>NSStringFormatValueTypeKey</key>
         <string>d</string>
         <key>one</key>
-        <string>O Bitwarden não conseguiu desencriptar %d item do cofre.</string>
+        <string>O Edge IT Vault não conseguiu desencriptar %d item do cofre.</string>
         <key>other</key>
-        <string>O Bitwarden não conseguiu desencriptar %d itens do cofre.</string>
+        <string>O Edge IT Vault não conseguiu desencriptar %d itens do cofre.</string>
       </dict>
     </dict>
     <!-- A message indicating the minimum length of a master password in characters. -->

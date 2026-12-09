@@ -110,16 +110,9 @@ struct LandingView: View {
                         get: \.email,
                         send: LandingAction.emailChanged,
                     ),
+                    // Edge IT Vault: the server is preset to vault.edgeitky.com, so the region
+                    // picker ("Logging in on") is hidden.
                     accessibilityIdentifier: "LoginEmailAddressEntry",
-                    footerContent: {
-                        RegionSelector(
-                            selectorLabel: Localizations.loggingInOn,
-                            regionName: store.state.region.baseURLDescription,
-                        ) {
-                            await store.perform(.regionPressed)
-                        }
-                        .padding(.vertical, 14)
-                    },
                 )
                 .textFieldConfiguration(.email)
                 .onSubmit {

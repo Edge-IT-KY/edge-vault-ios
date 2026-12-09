@@ -73,7 +73,8 @@ class RegionHelper {
     ///
     func loadRegion() async {
         guard let urls = await stateService.getPreAuthEnvironmentURLs() else {
-            await delegate?.setRegion(.unitedStates, .defaultUS)
+            // Edge IT Vault: default to the Edge IT server.
+            await delegate?.setRegion(.selfHosted, .edgeITVault)
             return
         }
 

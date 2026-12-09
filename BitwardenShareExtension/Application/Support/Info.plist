@@ -7,9 +7,9 @@
     <key>BitwardenKeychainAccessGroup</key>
     <string>$(AppIdentifierPrefix)$(BASE_BUNDLE_ID)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Bitwarden Share</string>
+	<string>Edge IT Vault Share</string>
 	<key>CFBundleName</key>
-	<string>Bitwarden Share Extension</string>
+	<string>Edge IT Vault Share Extension</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

@@ -14,9 +14,9 @@
         <key>NSStringFormatValueTypeKey</key>
         <string>d</string>
         <key>one</key>
-        <string>%d വോൾട്ട് ഇനം ഡീക്രിപ്റ്റ് ചെയ്യാൻ Bitwarden-ന് കഴിഞ്ഞില്ല.</string>
+        <string>%d വോൾട്ട് ഇനം ഡീക്രിപ്റ്റ് ചെയ്യാൻ Edge IT Vault-ന് കഴിഞ്ഞില്ല.</string>
         <key>other</key>
-        <string>%d വോൾട്ട് ഇനങ്ങൾ ഡീക്രിപ്റ്റ് ചെയ്യാൻ Bitwarden-ന് കഴിഞ്ഞില്ല.</string>
+        <string>%d വോൾട്ട് ഇനങ്ങൾ ഡീക്രിപ്റ്റ് ചെയ്യാൻ Edge IT Vault-ന് കഴിഞ്ഞില്ല.</string>
       </dict>
     </dict>
     <!-- A message indicating the minimum length of a master password in characters. -->

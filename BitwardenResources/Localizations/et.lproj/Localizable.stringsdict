@@ -14,9 +14,9 @@
         <key>NSStringFormatValueTypeKey</key>
         <string>d</string>
         <key>one</key>
-        <string>Bitwarden ei suutnud dekrüptida %d varahoidla üksust.</string>
+        <string>Edge IT Vault ei suutnud dekrüptida %d varahoidla üksust.</string>
         <key>other</key>
-        <string>Bitwarden ei suutnud dekrüptida %d varahoidla üksust.</string>
+        <string>Edge IT Vault ei suutnud dekrüptida %d varahoidla üksust.</string>
       </dict>
     </dict>
     <!-- A message indicating the minimum length of a master password in characters. -->

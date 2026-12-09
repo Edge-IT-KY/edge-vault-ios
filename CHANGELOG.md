@@ -1,0 +1,24 @@
+# Changelog
+
+Every change to Edge IT Vault for iOS gets a version number and an entry here. The Edge IT version is
+listed first, followed by the upstream Bitwarden release it is based on. The app's own marketing version
+(`MARKETING_VERSION`) stays at the upstream number, because the server uses it to check client
+compatibility; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
+
+## 0.1.0 (2026-12-09), based on upstream v2026.11.0-bwpm
+
+- New: Edge IT Vault branding. App name "Edge IT Vault" on the home screen and in Settings > Passwords >
+  AutoFill, the padlock app icon with the Edge IT "E" on navy, and the padlock logo on the login and
+  launch screens.
+- New: bundle id `com.edgeitky.vault` (app group `group.com.edgeitky.vault`), so it installs next to the
+  stock Bitwarden app.
+- New: the server is preset to https://vault.edgeitky.com and the region picker ("Logging in on") is
+  hidden. A managed app configuration `baseEnvironmentUrl` still overrides it.
+- Changed: every "Bitwarden" in the app's text says "Edge IT Vault", in English and all other languages
+  (`Scripts/edge/rebrand_strings.py`, same rules as Android). Mentions of Bitwarden's separate
+  Authenticator app stay as they are.
+- Removed: Firebase Crashlytics (no crash data leaves the phone), the Apple Watch app, iCloud container and
+  Bitwarden's associated domains, and Bitwarden's export-compliance code.
+- New: GitHub Actions: simulator build on every pull request (`edge-build.yml`) and a signed build that
+  uploads to App Store Connect / TestFlight (`edge-testflight.yml`). Upstream workflows removed.
+- Build number 100, marketing version 2026.11.0. Not submitted for App Store review.

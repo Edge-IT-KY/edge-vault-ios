@@ -1,0 +1,76 @@
+name: Build
+
+# Edge IT Vault (iOS): compiles the app for the iOS Simulator on every pull request and on main.
+# No signing and no secrets. The TestFlight build is edge-testflight.yml.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Simulator build
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      MINT_PATH: .mint/lib
+      MINT_LINK_PATH: .mint/bin
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Check version numbers and changelog
+        run: Scripts/edge/check-version.sh
+
+      - name: Select Xcode
+        run: Scripts/edge/select-xcode.sh
+
+      - name: Cache Mint packages
+        id: mint-cache
+        uses: actions/cache@v5
+        with:
+          path: .mint
+          key: ${{ runner.os }}-mint-${{ hashFiles('Mintfile') }}
+
+      - name: Install tools
+        run: |
+          brew install mint
+          if [ "${{ steps.mint-cache.outputs.cache-hit }}" != "true" ]; then mint bootstrap; fi
+
+      - name: Generate Xcode projects
+        run: |
+          mint run xcodegen --spec project-bwk.yml
+          mint run xcodegen --spec project-pm.yml
+
+      - name: Build for iOS Simulator
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcrun xcodebuild build \
+            -workspace Bitwarden.xcworkspace \
+            -scheme Bitwarden \
+            -configuration Debug \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/DerivedData \
+            -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build/xcodebuild.log | grep -E "error:|warning: .*Edge|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build/xcodebuild.log
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: xcodebuild-log
+          path: build/xcodebuild.log
+          retention-days: 7

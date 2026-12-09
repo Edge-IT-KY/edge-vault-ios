@@ -14,9 +14,9 @@
         <key>NSStringFormatValueTypeKey</key>
         <string>d</string>
         <key>one</key>
-        <string>Hindi ma-decrypt ng Bitwarden ang %d na item ng baul.</string>
+        <string>Hindi ma-decrypt ng Edge IT Vault ang %d na item ng baul.</string>
         <key>other</key>
-        <string>Hindi ma-decrypt ng Bitwarden ang %d na mga item ng baul.</string>
+        <string>Hindi ma-decrypt ng Edge IT Vault ang %d na mga item ng baul.</string>
       </dict>
     </dict>
     <!-- A message indicating the minimum length of a master password in characters. -->

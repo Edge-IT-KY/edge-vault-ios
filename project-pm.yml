@@ -12,8 +12,13 @@ options:
     "icon":
       file: true 
 settings:
-  MARKETING_VERSION: 2026.4.0    # Bump this for a new version update.
-  CURRENT_PROJECT_VERSION: 1
+  # Edge IT Vault versioning (see CHANGELOG.md and Docs/EDGE-APP-STORE.md):
+  # - EDGE_VERSION is our own number, bumped on every change.
+  # - CURRENT_PROJECT_VERSION (the App Store build number) = major*10000 + minor*100 + patch of EDGE_VERSION.
+  # - MARKETING_VERSION stays the upstream Bitwarden release, because the server checks the client version.
+  EDGE_VERSION: 0.1.0
+  MARKETING_VERSION: 2026.11.0
+  CURRENT_PROJECT_VERSION: 100
 projectReferences:
   BitwardenKit:
     path: BitwardenKit.xcodeproj
@@ -140,14 +145,6 @@ schemes:
         - path: TestPlans/Bitwarden-Unit.xctestplan
         - path: TestPlans/Bitwarden-Snapshot.xctestplan
         - path: TestPlans/Bitwarden-ViewInspector.xctestplan
-  BitwardenWatchApp:
-    build:
-      targets:
-        BitwardenWatchApp: all
-  BitwardenWatchWidgetExtension:
-    build:
-      targets:
-        BitwardenWatchWidgetExtension: all
 targets:
   Bitwarden:
     type: application
@@ -163,8 +160,6 @@ targets:
     templateAttributes:
       sourcesPath: Bitwarden
     sources:
-      - path: Bitwarden/Application/Support/GoogleService-Info.plist
-        buildPhase: resources
       - path: README.md
         buildPhase: none
       - path: swiftgen-pm.yml
@@ -176,14 +171,11 @@ targets:
       - target: BitwardenAutoFillExtension
       - target: BitwardenNotificationExtension
       - target: BitwardenShareExtension
-      - target: BitwardenWatchApp
       - target: BitwardenKit/AuthenticatorBridgeKit
       - target: BitwardenKit/BitwardenKit
       - target: BitwardenKit/BitwardenResources
       - target: BitwardenKit/Networking
       - package: BitwardenSdk
-      - package: Firebase
-        product: FirebaseCrashlytics
     preBuildScripts:
       - path: Scripts/update_acknowledgements.sh
         name: "Settings.bundle: Update Acknowledgements"
@@ -497,35 +489,3 @@ targets:
       - package: ViewInspector
     randomExecutionOrder: true
 
-  BitwardenWatchApp:
-    type: application
-    platform: watchOS
-    deploymentTarget: 9.0
-    configFiles:
-      Debug: Configs/BitwardenWatchApp-Debug.xcconfig
-      Release: Configs/BitwardenWatchApp-Release.xcconfig
-    settings:
-      base:
-        INFOPLIST_FILE: BitwardenWatchApp/Info.plist
-    sources:
-      - path: BitwardenWatchApp
-      - path: BitwardenWatchShared
-      - path: BitwardenWatchApp/GoogleService-Info.plist
-        buildPhase: resources
-    dependencies:
-      - target: BitwardenWatchWidgetExtension
-      - package: Firebase
-        product: FirebaseCrashlytics
-
-  BitwardenWatchWidgetExtension:
-    type: app-extension
-    platform: watchOS
-    deploymentTarget: 9.0
-    configFiles:
-      Debug: Configs/BitwardenWatchWidgetExtension.xcconfig
-      Release: Configs/BitwardenWatchWidgetExtension.xcconfig
-    settings:
-      base:
-        INFOPLIST_FILE: BitwardenWatchWidgetExtension/Application/Support/Info.plist
-    sources:
-      - path: BitwardenWatchWidgetExtension

@@ -14,9 +14,9 @@
         <key>NSStringFormatValueTypeKey</key>
         <string>d</string>
         <key>one</key>
-        <string>Bitwarden konnte %d Tresoreintrag nicht entschlüsseln.</string>
+        <string>Edge IT Vault konnte %d Tresoreintrag nicht entschlüsseln.</string>
         <key>other</key>
-        <string>Bitwarden konnte %d Tresoreinträge nicht entschlüsseln.</string>
+        <string>Edge IT Vault konnte %d Tresoreinträge nicht entschlüsseln.</string>
       </dict>
     </dict>
     <!-- A message indicating the minimum length of a master password in characters. -->

@@ -14,9 +14,9 @@
         <key>NSStringFormatValueTypeKey</key>
         <string>d</string>
         <key>one</key>
-        <string>Bitwarden %d сейф буюмун чечүү мүмкүн болбой калды.</string>
+        <string>Edge IT Vault %d сейф буюмун чечүү мүмкүн болбой калды.</string>
         <key>other</key>
-        <string>Bitwarden %d сейф буюмун чечүү мүмкүн болбой калды.</string>
+        <string>Edge IT Vault %d сейф буюмун чечүү мүмкүн болбой калды.</string>
       </dict>
     </dict>
     <!-- A message indicating the minimum length of a master password in characters. -->

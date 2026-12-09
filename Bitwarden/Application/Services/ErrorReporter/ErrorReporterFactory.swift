@@ -7,10 +7,7 @@ enum ErrorReporterFactory {
 
     /// Creates the default error reporter.
     static func makeDefaultErrorReporter() -> ErrorReporter {
-        #if DEBUG
+        // Edge IT Vault: no Firebase Crashlytics. Errors are only written to the device log.
         OSLogErrorReporter()
-        #else
-        CrashlyticsErrorReporter.shared
-        #endif
     }
 }

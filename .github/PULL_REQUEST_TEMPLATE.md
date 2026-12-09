@@ -1,11 +1,7 @@
-## 🎟️ Tracking
+## What changed
 
-<!-- Paste the link to the Jira or GitHub issue or otherwise describe / point to where this change is coming from. -->
+## Version
 
-## 📔 Objective
+- [ ] `EDGE_VERSION` and `CURRENT_PROJECT_VERSION` bumped in `project-pm.yml`, CHANGELOG entry added
 
-<!-- Describe what the purpose of this PR is, for example what bug you're fixing or new feature you're adding. -->
-
-## 📸 Screenshots
-
-<!-- Required for any UI changes; delete if not applicable. Use fixed width images for better display. -->
+## Screenshots

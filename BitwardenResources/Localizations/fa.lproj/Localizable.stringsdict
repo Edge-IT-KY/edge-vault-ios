@@ -14,9 +14,9 @@
         <key>NSStringFormatValueTypeKey</key>
         <string>d</string>
         <key>one</key>
-        <string>Bitwarden نتوانست %d مورد از موارد گاوصندوق را رمزگشایی کند.</string>
+        <string>Edge IT Vault نتوانست %d مورد از موارد گاوصندوق را رمزگشایی کند.</string>
         <key>other</key>
-        <string>Bitwarden نتوانست %d مورد از موارد گاوصندوق را رمزگشایی کند.</string>
+        <string>Edge IT Vault نتوانست %d مورد از موارد گاوصندوق را رمزگشایی کند.</string>
       </dict>
     </dict>
     <!-- A message indicating the minimum length of a master password in characters. -->

@@ -179,6 +179,10 @@ public extension EnvironmentURLData {
 }
 
 public extension EnvironmentURLData {
+    /// Edge IT Vault: the Edge IT server this build connects to unless the user or a managed
+    /// app configuration (`baseEnvironmentUrl`) picks another one.
+    static let edgeITVault = EnvironmentURLData(base: URL(string: "https://vault.edgeitky.com")!)
+
     /// The default URLs for the US region.
     static let defaultUS = EnvironmentURLData(
         api: URL(string: "https://api.bitwarden.com")!,

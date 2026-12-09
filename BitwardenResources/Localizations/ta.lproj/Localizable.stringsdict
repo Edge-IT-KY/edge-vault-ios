@@ -14,9 +14,9 @@
         <key>NSStringFormatValueTypeKey</key>
         <string>d</string>
         <key>one</key>
-        <string>Bitwarden %d பாதுகாப்பு பை பொருளை மறைகுறியாக்க முடியவில்லை.</string>
+        <string>Edge IT Vault %d பாதுகாப்பு பை பொருளை மறைகுறியாக்க முடியவில்லை.</string>
         <key>other</key>
-        <string>Bitwarden %d பாதுகாப்பு பை பொருட்களை மறைகுறியாக்க முடியவில்லை.</string>
+        <string>Edge IT Vault %d பாதுகாப்பு பை பொருட்களை மறைகுறியாக்க முடியவில்லை.</string>
       </dict>
     </dict>
     <!-- A message indicating the minimum length of a master password in characters. -->

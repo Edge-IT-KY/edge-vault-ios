@@ -1,0 +1,25 @@
+Edge IT Vault is the password manager Edge IT provides to its clients. It keeps your logins, passkeys, cards and secure notes in an encrypted vault and fills them in for you in apps and websites on your iPhone and iPad.
+
+For Edge IT clients
+You need an Edge IT Vault account. Your Edge IT administrator sets it up and sends you an invitation. Then open the app, enter your work email and choose single sign-on to sign in with your Microsoft work account, or use your master password. If you are not an Edge IT client, contact Edge IT at Support@EdgeITKY.com or (502) 473-5500.
+
+What it does
+• AutoFill usernames and passwords in apps and in Safari
+• Save new logins as you sign in, and update them when you change a password
+• Passkeys: save and use passkeys for apps and sites that support them
+• Password generator for strong, unique passwords
+• Verification codes (TOTP) for two-step login
+• Cards, identities and secure notes
+• Unlock with Face ID, Touch ID or a PIN
+• Share items with your team through your organization's collections
+• The same vault as the Edge IT Vault browser extension and Android app, always in sync
+
+Security
+• Your vault is encrypted on your device with a key only you have, before anything is synced. Edge IT cannot read it.
+• Your data syncs only to vault.edgeitky.com, Edge IT's own server.
+• No ads, no analytics, no tracking.
+
+Open source
+Edge IT Vault is free software under the GPL-3.0 license. It is based on the open-source Bitwarden iOS app and is not affiliated with or endorsed by Bitwarden, Inc. Source code: https://github.com/Edge-IT-KY/edge-vault-ios
+
+Support: Support@EdgeITKY.com, (502) 473-5500, https://edgeitky.com/contact
