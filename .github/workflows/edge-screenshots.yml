@@ -6,6 +6,11 @@ name: Store screenshots
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "BitwardenShared/UI/Platform/Application/EdgeStoreScreenshotsTests.swift"
+      - ".github/workflows/edge-screenshots.yml"
+      - "Scripts/edge/brand/**"
   push:
     branches: [main]
     paths:
