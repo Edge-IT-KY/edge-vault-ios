@@ -5,6 +5,15 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at the upstream number, because the server uses it to check client
 compatibility; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.1.1 (2026-12-09), based on upstream v2026.11.0-bwpm
+
+- New: App Store screenshots made from the real app screens with sample data (vault, password generator,
+  sign-in) at the 6.9" iPhone size, by the `EdgeStoreScreenshotsTests` test and the "Store screenshots"
+  workflow. The PNGs land on the branch `edge-screenshots`. The test skips itself in normal test runs.
+- Fixed: the padlock in the login and launch screen logo showed as a plain blue square, because the image
+  was tinted as a template. It now keeps its own colors.
+- Build number 101.
+
 ## 0.1.0 (2026-12-09), based on upstream v2026.11.0-bwpm
 
 - New: Edge IT Vault branding. App name "Edge IT Vault" on the home screen and in Settings > Passwords >
