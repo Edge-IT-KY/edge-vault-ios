@@ -14,13 +14,13 @@
         <key>NSStringFormatValueTypeKey</key>
         <string>d</string>
         <key>one</key>
-        <string>Bitwarden nedokázal dešifrovať %d položku trezoru.</string>
+        <string>Edge IT Vault nedokázal dešifrovať %d položku trezoru.</string>
         <key>few</key>
-        <string>Bitwarden nedokázal dešifrovať %d položky trezoru.</string>
+        <string>Edge IT Vault nedokázal dešifrovať %d položky trezoru.</string>
         <key>many</key>
-        <string>Bitwarden nedokázal dešifrovať %d položiek trezoru.</string>
+        <string>Edge IT Vault nedokázal dešifrovať %d položiek trezoru.</string>
         <key>other</key>
-        <string>Bitwarden nedokázal dešifrovať %d položiek trezoru.</string>
+        <string>Edge IT Vault nedokázal dešifrovať %d položiek trezoru.</string>
       </dict>
     </dict>
     <!-- A message indicating the minimum length of a master password in characters. -->

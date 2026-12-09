@@ -58,7 +58,7 @@ class DefaultEnvironmentService: EnvironmentService {
         self.stateService = stateService
         self.standardUserDefaults = standardUserDefaults
 
-        _environmentURLs = EnvironmentURLs(environmentURLData: .defaultUS)
+        _environmentURLs = EnvironmentURLs(environmentURLData: .edgeITVault)
     }
 
     // MARK: EnvironmentService
@@ -73,7 +73,8 @@ class DefaultEnvironmentService: EnvironmentService {
         } else if let preAuthURLs = await stateService.getPreAuthEnvironmentURLs() {
             urls = preAuthURLs
         } else {
-            urls = .defaultUS
+            // Edge IT Vault: preset to the Edge IT server instead of Bitwarden's US cloud.
+            urls = .edgeITVault
         }
 
         await setPreAuthURLs(urls: managedSettingsURLs ?? urls)

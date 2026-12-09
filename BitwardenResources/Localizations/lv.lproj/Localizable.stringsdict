@@ -10,15 +10,15 @@
       <key>BitwardenCouldNotDecryptVaultItems</key>
       <dict>
         <key>zero</key>
-        <string>Bitwarden nevarēja atšifrēt %d glabātavas vienumus.</string>
+        <string>Edge IT Vault nevarēja atšifrēt %d glabātavas vienumus.</string>
         <key>NSStringFormatSpecTypeKey</key>
         <string>NSStringPluralRuleType</string>
         <key>NSStringFormatValueTypeKey</key>
         <string>d</string>
         <key>one</key>
-        <string>Bitwarden nevarēja atšifrēt %d glabātavas vienumu.</string>
+        <string>Edge IT Vault nevarēja atšifrēt %d glabātavas vienumu.</string>
         <key>other</key>
-        <string>Bitwarden nevarēja atšifrēt %d glabātavas vienumus.</string>
+        <string>Edge IT Vault nevarēja atšifrēt %d glabātavas vienumus.</string>
       </dict>
     </dict>
     <!-- A message indicating the minimum length of a master password in characters. -->

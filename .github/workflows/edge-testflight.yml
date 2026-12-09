@@ -1,0 +1,208 @@
+name: TestFlight build
+
+# Edge IT Vault (iOS): builds a signed App Store build and uploads it to App Store Connect, where it
+# shows up in TestFlight. It never submits anything for App Store review; that stays a manual step
+# that needs Jeff's go.
+#
+# Signing is Xcode automatic signing with an App Store Connect API key (Admin role):
+#  - Xcode registers the app ids, the app group and the profiles it needs on the first run.
+#  - Archive signs with a temporary Apple Development certificate that Xcode creates for this run;
+#    the last step deletes it again so the team never hits Apple's certificate limit.
+#  - Export re-signs with Apple's cloud-managed distribution certificate and uploads.
+#
+# Secrets (names only; values live in Edge IT Vault and in GitHub secrets):
+#   EDGE_APPLE_TEAM_ID   10-character Apple Developer team id
+#   EDGE_ASC_KEY_ID      App Store Connect API key id
+#   EDGE_ASC_ISSUER_ID   App Store Connect API issuer id
+#   EDGE_ASC_KEY_P8      contents of AuthKey_<id>.p8
+# Scripts/edge/Set-AppleSecrets.ps1 sets all four from Jeff's PC.
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Upload to App Store Connect / TestFlight (off = build the .ipa only)"
+        type: boolean
+        default: true
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  BUNDLE_ID: com.edgeitky.vault
+
+jobs:
+  testflight:
+    name: Build and upload
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      MINT_PATH: .mint/lib
+      MINT_LINK_PATH: .mint/bin
+      UPLOAD: ${{ github.event_name == 'push' || inputs.upload }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check version numbers and changelog
+        run: |
+          Scripts/edge/check-version.sh
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$(grep -E '^  EDGE_VERSION:' project-pm.yml | sed -E 's/.*: *//')" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match EDGE_VERSION"; exit 1
+          fi
+
+      - name: Check secrets
+        env:
+          TEAM: ${{ secrets.EDGE_APPLE_TEAM_ID }}
+          KID: ${{ secrets.EDGE_ASC_KEY_ID }}
+          ISS: ${{ secrets.EDGE_ASC_ISSUER_ID }}
+          P8: ${{ secrets.EDGE_ASC_KEY_P8 }}
+        run: |
+          missing=""
+          [ -n "$TEAM" ] || missing="$missing EDGE_APPLE_TEAM_ID"
+          [ -n "$KID" ] || missing="$missing EDGE_ASC_KEY_ID"
+          [ -n "$ISS" ] || missing="$missing EDGE_ASC_ISSUER_ID"
+          [ -n "$P8" ] || missing="$missing EDGE_ASC_KEY_P8"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing. Run Scripts/edge/Set-AppleSecrets.ps1 (see Docs/EDGE-APP-STORE.md)."
+            exit 1
+          fi
+
+      - name: Write API key
+        env:
+          KID: ${{ secrets.EDGE_ASC_KEY_ID }}
+          P8: ${{ secrets.EDGE_ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          chmod 700 "$RUNNER_TEMP/asc"
+          printf '%s\n' "$P8" > "$RUNNER_TEMP/asc/AuthKey_${KID}.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/AuthKey_${KID}.p8" >> "$GITHUB_ENV"
+
+      - name: Check API key and register app ids
+        env:
+          ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
+        run: |
+          node Scripts/edge/asc/asc.mjs check
+          node Scripts/edge/asc/asc.mjs ensure-bundle-ids "$BUNDLE_ID"
+          node Scripts/edge/asc/asc.mjs list-dev-certs > "$RUNNER_TEMP/asc/dev-certs-before.json"
+          app_id=$(node Scripts/edge/asc/asc.mjs app-id "$BUNDLE_ID")
+          if [ -z "$app_id" ] && [ "$UPLOAD" = "true" ]; then
+            echo "::error::App Store Connect has no app for $BUNDLE_ID yet. Create it once (Apps > + > New App, see Docs/EDGE-APP-STORE.md), then run this again."
+            exit 1
+          fi
+          echo "App Store Connect app id: ${app_id:-none yet}"
+
+      - name: Select Xcode
+        run: Scripts/edge/select-xcode.sh
+
+      - name: Cache Mint packages
+        id: mint-cache
+        uses: actions/cache@v4
+        with:
+          path: .mint
+          key: ${{ runner.os }}-mint-${{ hashFiles('Mintfile') }}
+
+      - name: Install tools
+        run: |
+          brew install mint
+          if [ "${{ steps.mint-cache.outputs.cache-hit }}" != "true" ]; then mint bootstrap; fi
+
+      - name: Prepare release settings
+        run: |
+          # Push notifications use the production APNs environment in App Store builds.
+          plutil -replace aps-environment -string production Bitwarden/Application/Support/Bitwarden.entitlements
+          mint run xcodegen --spec project-bwk.yml
+          mint run xcodegen --spec project-pm.yml
+
+      - name: Archive
+        env:
+          TEAM: ${{ secrets.EDGE_APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          mkdir -p build dist
+          xcrun xcodebuild archive \
+            -workspace Bitwarden.xcworkspace \
+            -scheme Bitwarden \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath build/EdgeITVault.xcarchive \
+            -derivedDataPath build/DerivedData \
+            -skipPackagePluginValidation -skipMacroValidation \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM" \
+            CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION="$MARKETING_VERSION" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            | tee build/archive.log | grep -E "error:|Signing Identity|Provisioning Profile|ARCHIVE (SUCCEEDED|FAILED)" || true
+          grep -q "ARCHIVE SUCCEEDED" build/archive.log
+
+      - name: Export and upload
+        env:
+          TEAM: ${{ secrets.EDGE_APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          dest=export; [ "$UPLOAD" = "true" ] && dest=upload
+          cat > build/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>${dest}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>${TEAM}</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>testFlightInternalTestingOnly</key><false/>
+          </dict></plist>
+          PLIST
+          xcrun xcodebuild -exportArchive \
+            -archivePath build/EdgeITVault.xcarchive \
+            -exportPath dist \
+            -exportOptionsPlist build/ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            | tee build/export.log | grep -E "error|Upload|EXPORT (SUCCEEDED|FAILED)" || true
+          grep -q "EXPORT SUCCEEDED" build/export.log
+          if [ "$UPLOAD" = "true" ]; then
+            echo "### Uploaded Edge IT Vault $EDGE_VERSION (build $BUILD_NUMBER, $MARKETING_VERSION) to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
+            echo "It appears in TestFlight after Apple finishes processing (usually 5-30 minutes)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: edge-it-vault-ios-${{ env.EDGE_VERSION }}
+          path: |
+            dist/
+            build/*.log
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Delete this run's development certificate and key files
+        if: always()
+        env:
+          ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
+        run: |
+          if [ -f "$RUNNER_TEMP/asc/dev-certs-before.json" ]; then
+            node Scripts/edge/asc/asc.mjs delete-new-dev-certs "$RUNNER_TEMP/asc/dev-certs-before.json" || true
+          fi
+          rm -rf "$RUNNER_TEMP/asc"

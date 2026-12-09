@@ -1,0 +1,1 @@
+password manager,passwords,autofill,passkeys,2FA,authenticator,Edge IT,vault,secure,login

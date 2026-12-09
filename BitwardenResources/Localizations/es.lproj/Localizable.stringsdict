@@ -14,9 +14,9 @@
         <key>NSStringFormatValueTypeKey</key>
         <string>d</string>
         <key>one</key>
-        <string>Bitwarden no pudo descifrar %d elemento de la caja fuerte.</string>
+        <string>Edge IT Vault no pudo descifrar %d elemento de la caja fuerte.</string>
         <key>other</key>
-        <string>Bitwarden no pudo descifrar %d elementos de la caja fuerte.</string>
+        <string>Edge IT Vault no pudo descifrar %d elementos de la caja fuerte.</string>
       </dict>
     </dict>
     <!-- A message indicating the minimum length of a master password in characters. -->

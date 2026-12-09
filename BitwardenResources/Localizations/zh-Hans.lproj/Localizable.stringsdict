@@ -14,7 +14,7 @@
         <key>NSStringFormatValueTypeKey</key>
         <string>d</string>
         <key>other</key>
-        <string>Bitwarden 无法解密 %d 个密码库项目。</string>
+        <string>Edge IT Vault 无法解密 %d 个密码库项目。</string>
       </dict>
     </dict>
     <!-- A message indicating the minimum length of a master password in characters. -->

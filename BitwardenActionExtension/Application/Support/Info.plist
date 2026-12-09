@@ -7,9 +7,9 @@
     <key>BitwardenKeychainAccessGroup</key>
     <string>$(AppIdentifierPrefix)$(BASE_BUNDLE_ID)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Autofill with Bitwarden</string>
+	<string>Autofill with Edge IT Vault</string>
 	<key>CFBundleName</key>
-	<string>Bitwarden Extension</string>
+	<string>Edge IT Vault Extension</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

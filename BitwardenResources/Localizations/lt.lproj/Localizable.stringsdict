@@ -14,13 +14,13 @@
         <key>NSStringFormatValueTypeKey</key>
         <string>d</string>
         <key>one</key>
-        <string>„Bitwarden“ nepavyko iššifruoti %d saugyklos elemento.</string>
+        <string>„Edge IT Vault“ nepavyko iššifruoti %d saugyklos elemento.</string>
         <key>few</key>
-        <string>„Bitwarden“ nepavyko iššifruoti %d saugyklos elementų.</string>
+        <string>„Edge IT Vault“ nepavyko iššifruoti %d saugyklos elementų.</string>
         <key>many</key>
-        <string>„Bitwarden“ nepavyko iššifruoti %d saugyklos elementų.</string>
+        <string>„Edge IT Vault“ nepavyko iššifruoti %d saugyklos elementų.</string>
         <key>other</key>
-        <string>„Bitwarden“ nepavyko iššifruoti %d saugyklos elementų.</string>
+        <string>„Edge IT Vault“ nepavyko iššifruoti %d saugyklos elementų.</string>
       </dict>
     </dict>
     <!-- A message indicating the minimum length of a master password in characters. -->

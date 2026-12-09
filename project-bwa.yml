@@ -14,6 +14,9 @@ settings:
   MARKETING_VERSION: 2026.4.0
   CURRENT_PROJECT_VERSION: 1
 packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    exactVersion: 12.14.0
   SwiftProtobuf:
     url: https://github.com/apple/swift-protobuf
     exactVersion: 1.38.1

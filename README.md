@@ -1,35 +1,32 @@
-<p align="center">
-    <picture>
-        <source media="(prefers-color-scheme: dark)" srcset=".github/images/ios-dark.png">
-        <source media="(prefers-color-scheme: light)" srcset=".github/images/ios-light.png">
-        <img alt="Bitwarden iOS apps screenshots." src=".github/images/ios-light.png">
-    </picture>
-</p>
-<p align="center">
-    <a href="https://github.com/bitwarden/ios/actions/workflows/ci-bwpm.yml?query=branch:main" target="_blank"><img src="https://github.com/bitwarden/ios/actions/workflows/ci-bwpm.yml/badge.svg?branch=main" alt="GitHub Workflow iOS Password Manager build on main" /></a>
-    <a href="https://github.com/bitwarden/ios/actions/workflows/ci-bwa.yml?query=branch:main" target="_blank"><img src="https://github.com/bitwarden/ios/actions/workflows/ci-bwa.yml/badge.svg?branch=main" alt="GitHub Workflow iOS Authenticator build on main" /></a>
-    <a href="https://github.com/bitwarden/ios/actions/workflows/test.yml?query=branch:main" target="_blank"><img src="https://github.com/bitwarden/ios/actions/workflows/test.yml/badge.svg?branch=main" alt="GitHub Workflow iOS Password Manager Test on main" /></a>
-    <a href="https://github.com/bitwarden/ios/actions/workflows/test-bwa.yml?query=branch:main" target="_blank"><img src="https://github.com/bitwarden/ios/actions/workflows/test-bwa.yml/badge.svg?branch=main" alt="GitHub Workflow iOS Authenticator Test on main" /></a>
-</p>
+# Edge IT Vault for iOS
 
----
+The password manager Edge IT provides to its clients, for iPhone and iPad. It connects to Edge IT's own
+server, https://vault.edgeitky.com, and works with the Edge IT Vault browser extension and Android app.
 
-# Bitwarden iOS Password Manager & Authenticator Apps
+This is a fork of the open-source [Bitwarden iOS app](https://github.com/bitwarden/ios) (GPL-3.0). It is
+not affiliated with or endorsed by Bitwarden, Inc. The upstream README is in
+[Docs/UPSTREAM-README.md](Docs/UPSTREAM-README.md).
 
-Please refer to the [iOS section](https://contributing.bitwarden.com/getting-started/mobile/ios/) of the [Contributing Documentation](https://contributing.bitwarden.com/) for build instructions, recommended tooling, code style tips, and lots of other great information to get you started.
+- What changed from upstream, version by version: [CHANGELOG.md](CHANGELOG.md)
+- How builds are signed and sent to TestFlight / the App Store: [Docs/EDGE-APP-STORE.md](Docs/EDGE-APP-STORE.md)
+- Related: [edge-vault-android](https://github.com/Edge-IT-KY/edge-vault-android),
+  [edge-vault-extension](https://github.com/Edge-IT-KY/edge-vault-extension)
 
-## Related projects:
+## Building
 
-- [bitwarden/server](https://github.com/bitwarden/server): The core infrastructure backend (API, database, Docker, etc).
-- [bitwarden/clients](https://github.com/bitwarden/clients): Non-mobile Bitwarden Clients Applications.
-- [bitwarden/directory-connector](https://github.com/bitwarden/directory-connector): A tool for syncing a directory (AD, LDAP, Azure, G Suite, Okta) to an organization.
+Needs a Mac with the Xcode version in `.xcode-version`, plus Homebrew. Then:
 
-# We're Hiring!
+```bash
+brew install mint
+mint bootstrap
+mint run xcodegen --spec project-bwk.yml
+mint run xcodegen --spec project-pm.yml
+open Bitwarden.xcworkspace   # scheme "Bitwarden"
+```
 
-Interested in contributing in a big way? Consider joining our team! We're hiring for many positions. Please take a look at our [Careers page](https://bitwarden.com/careers/) to see what opportunities are [currently open](https://bitwarden.com/careers/#open-positions) as well as what it's like to work at Bitwarden.
+CI does the same on GitHub's macOS runners: `.github/workflows/edge-build.yml` (simulator build on every
+pull request) and `.github/workflows/edge-testflight.yml` (signed build, uploaded to TestFlight).
 
-# Contribute
+## License
 
-Code contributions are welcome! Please commit any pull requests against the `main` branch. Learn more about how to contribute by reading the [Contributing Guidelines](https://contributing.bitwarden.com/contributing/). Check out the [Contributing Documentation](https://contributing.bitwarden.com/) for how to get started with your first contribution.
-
-Security audits and feedback are welcome. Please open an issue or email us privately if the report is sensitive in nature. You can read our security policy in the [`SECURITY.md`](SECURITY.md) file.
+GPL-3.0, see [LICENSE.txt](LICENSE.txt). Based on Bitwarden, © Bitwarden Inc.

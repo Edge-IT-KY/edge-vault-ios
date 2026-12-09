@@ -14,7 +14,7 @@
         <key>NSStringFormatValueTypeKey</key>
         <string>d</string>
         <key>other</key>
-        <string>Bitwarden tidak dapat mendekripsi %d item brankas.</string>
+        <string>Edge IT Vault tidak dapat mendekripsi %d item brankas.</string>
       </dict>
     </dict>
     <!-- A message indicating the minimum length of a master password in characters. -->

@@ -14,13 +14,13 @@
         <key>NSStringFormatValueTypeKey</key>
         <string>d</string>
         <key>one</key>
-        <string>Bitwarden не змог расшыфраваць %d элемент сховішча.</string>
+        <string>Edge IT Vault не змог расшыфраваць %d элемент сховішча.</string>
         <key>few</key>
-        <string>Bitwarden не змог расшыфраваць %d элементы сховішча.</string>
+        <string>Edge IT Vault не змог расшыфраваць %d элементы сховішча.</string>
         <key>many</key>
-        <string>Bitwarden не змог расшыфраваць %d элементаў сховішча.</string>
+        <string>Edge IT Vault не змог расшыфраваць %d элементаў сховішча.</string>
         <key>other</key>
-        <string>Bitwarden не змог расшыфраваць %d элементаў сховішча.</string>
+        <string>Edge IT Vault не змог расшыфраваць %d элементаў сховішча.</string>
       </dict>
     </dict>
     <!-- A message indicating the minimum length of a master password in characters. -->

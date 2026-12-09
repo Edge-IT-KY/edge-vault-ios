@@ -14,9 +14,9 @@
         <key>NSStringFormatValueTypeKey</key>
         <string>d</string>
         <key>one</key>
-        <string>Bitwarden ට %d සුරක්ෂිතාගාර අයිතමයක් විකේතනය කළ නොහැකි විය.</string>
+        <string>Edge IT Vault ට %d සුරක්ෂිතාගාර අයිතමයක් විකේතනය කළ නොහැකි විය.</string>
         <key>other</key>
-        <string>Bitwarden ට %d සුරක්ෂිතාගාර අයිතම විකේතනය කළ නොහැකි විය.</string>
+        <string>Edge IT Vault ට %d සුරක්ෂිතාගාර අයිතම විකේතනය කළ නොහැකි විය.</string>
       </dict>
     </dict>
     <!-- A message indicating the minimum length of a master password in characters. -->
