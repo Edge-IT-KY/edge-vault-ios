@@ -10,7 +10,9 @@ compatibility; the App Store build number is major*10000 + minor*100 + patch of 
 - New: App Store screenshots made from the real app screens with sample data (vault, password generator,
   sign-in) at the 6.9" iPhone size, by the `EdgeStoreScreenshotsTests` test and the "Store screenshots"
   workflow. The PNGs land on the branch `edge-screenshots`. The test skips itself in normal test runs.
-- No app changes. Build number 101.
+- Fixed: the padlock in the login and launch screen logo showed as a plain blue square, because the image
+  was tinted as a template. It now keeps its own colors.
+- Build number 101.
 
 ## 0.1.0 (2026-12-09), based on upstream v2026.11.0-bwpm
 

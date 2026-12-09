@@ -65,6 +65,8 @@ class EdgeStoreScreenshotsTests: BitwardenTestCase {
         let processor = MockProcessor<LandingState, LandingAction, LandingEffect>(state: LandingState())
         processor.state.email = "jordan@yourcompany.com"
         processor.state.isRememberMeOn = true
+        // vault.edgeitky.com has sign-ups turned off, so the app hides "Create account".
+        processor.state.isCreateAccountButtonHidden = true
         let view = LandingView(store: Store(processor: processor))
         try render(view, title: nil, selectedTab: nil, name: "3-sign-in")
     }
@@ -100,12 +102,14 @@ class EdgeStoreScreenshotsTests: BitwardenTestCase {
         } else {
             root = navigation
         }
-        // The off-screen window has no status bar or home indicator, so leave room for them.
-        root.additionalSafeAreaInsets = UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0)
 
         // A window must belong to the host app's scene to be drawn; fall back to a bare window.
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         let window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow()
+        if scene == nil {
+            // A bare window has no status bar or home indicator, so leave room for them.
+            root.additionalSafeAreaInsets = UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0)
+        }
         window.frame = CGRect(origin: .zero, size: screenSize)
         window.windowLevel = .alert + 1
         window.overrideUserInterfaceStyle = .light
