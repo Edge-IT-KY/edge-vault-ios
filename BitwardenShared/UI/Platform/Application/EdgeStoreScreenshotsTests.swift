@@ -103,7 +103,11 @@ class EdgeStoreScreenshotsTests: BitwardenTestCase {
         // The off-screen window has no status bar or home indicator, so leave room for them.
         root.additionalSafeAreaInsets = UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0)
 
-        let window = UIWindow(frame: CGRect(origin: .zero, size: screenSize))
+        // A window must belong to the host app's scene to be drawn; fall back to a bare window.
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        let window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow()
+        window.frame = CGRect(origin: .zero, size: screenSize)
+        window.windowLevel = .alert + 1
         window.overrideUserInterfaceStyle = .light
         window.rootViewController = root
         window.makeKeyAndVisible()
@@ -117,7 +121,9 @@ class EdgeStoreScreenshotsTests: BitwardenTestCase {
         let image = UIGraphicsImageRenderer(size: screenSize, format: format).image { context in
             UIColor.systemBackground.setFill()
             context.fill(CGRect(origin: .zero, size: screenSize))
-            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            if !window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) {
+                window.layer.render(in: context.cgContext)
+            }
             drawStatusBar()
         }
         let data = try XCTUnwrap(image.pngData())
