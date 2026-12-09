@@ -40,14 +40,14 @@ env:
 jobs:
   testflight:
     name: Build and upload
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 120
     env:
       MINT_PATH: .mint/lib
       MINT_LINK_PATH: .mint/bin
       UPLOAD: ${{ github.event_name == 'push' || inputs.upload }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
 
@@ -105,7 +105,7 @@ jobs:
 
       - name: Cache Mint packages
         id: mint-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: .mint
           key: ${{ runner.os }}-mint-${{ hashFiles('Mintfile') }}
@@ -187,7 +187,7 @@ jobs:
 
       - name: Upload artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: edge-it-vault-ios-${{ env.EDGE_VERSION }}
           path: |

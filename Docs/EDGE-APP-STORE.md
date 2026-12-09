@@ -36,7 +36,7 @@ In `project-pm.yml` > `settings`:
      Apple's cloud-managed distribution certificate and uploads to App Store Connect.
   5. Deletes the development certificate the run created, and the key file.
   The build shows up in TestFlight after Apple's processing (5-30 minutes).
-- Runner: `macos-26` (GitHub-hosted), Xcode from `.xcode-version` or the newest of the same major version
+- Runner: `xcode-27` (GitHub-hosted, macOS 27 with Xcode 27), Xcode from `.xcode-version` or the newest of the same major version
   (`Scripts/edge/select-xcode.sh`).
 
 ## Secrets (names only)
