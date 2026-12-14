@@ -7,8 +7,13 @@ compatibility; the App Store build number is major*10000 + minor*100 + patch of 
 
 ## 0.1.4 (2026-12-14), based on upstream v2026.11.0-bwpm
 
-- Fixed: the TestFlight build no longer needs a registered test iPhone. The archive is signed locally
-  (ad hoc, with its entitlements) and the export re-signs it for the App Store with automatic signing.
+- Fixed: the TestFlight build no longer needs a registered test iPhone (the Apple team has none). The
+  archive is signed locally (ad hoc, with its entitlements). Each run then makes its own Apple
+  Distribution certificate and App Store profiles through the App Store Connect API, exports the .ipa with
+  manual signing, uploads it with `altool`, and deletes the certificate and profiles again.
+- The app group `group.com.edgeitky.vault` and the app ID capabilities (App Groups on all five ids;
+  AutoFill Credential Provider, Push Notifications and NFC Tag Reading on the app; AutoFill on the
+  extension) were set up once in the Apple developer portal, since the API can't assign app groups.
 - Build number 104.
 
 ## 0.1.3 (2026-12-14), based on upstream v2026.11.0-bwpm
