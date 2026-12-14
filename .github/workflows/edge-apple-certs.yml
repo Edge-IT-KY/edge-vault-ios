@@ -8,6 +8,12 @@ on:
       revoke_dev_certs:
         description: Type yes to revoke ALL development certificates (App Store builds are not affected)
         default: "no"
+      device_name:
+        description: Optional. Name of an iPhone to register as a test device (for example Jeff's iPhone)
+        default: ""
+      device_udid:
+        description: Optional. That iPhone's UDID (not a secret)
+        default: ""
   pull_request:
     paths:
       - Scripts/edge/asc/**
@@ -27,11 +33,16 @@ jobs:
       - name: List certificates
         env:
           ASC_KEY_P8: ${{ secrets.EDGE_ASC_KEY_P8 }}
+          DEVICE_NAME: ${{ inputs.device_name }}
+          DEVICE_UDID: ${{ inputs.device_udid }}
         run: |
           mkdir -p "$RUNNER_TEMP/asc"
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/key.p8"
           export ASC_KEY_PATH="$RUNNER_TEMP/asc/key.p8"
           node Scripts/edge/asc/asc.mjs list-certs
+          if [ -n "$DEVICE_UDID" ]; then
+            node Scripts/edge/asc/asc.mjs register-device "$DEVICE_NAME" "$DEVICE_UDID"
+          fi
           if [ "${{ inputs.revoke_dev_certs }}" = "yes" ]; then
             node Scripts/edge/asc/asc.mjs revoke-dev-certs
             node Scripts/edge/asc/asc.mjs list-certs
