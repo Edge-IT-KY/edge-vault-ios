@@ -92,6 +92,7 @@ jobs:
         run: |
           node Scripts/edge/asc/asc.mjs check
           node Scripts/edge/asc/asc.mjs ensure-bundle-ids "$BUNDLE_ID"
+          node Scripts/edge/asc/asc.mjs list-certs
           node Scripts/edge/asc/asc.mjs list-dev-certs > "$RUNNER_TEMP/asc/dev-certs-before.json"
           app_id=$(node Scripts/edge/asc/asc.mjs app-id "$BUNDLE_ID")
           if [ -z "$app_id" ] && [ "$UPLOAD" = "true" ]; then
