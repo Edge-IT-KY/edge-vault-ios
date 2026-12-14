@@ -16,6 +16,13 @@
 //   node asc.mjs register-device <name> <udid>  -> registers an iPhone as a test device (Xcode automatic signing
 //        needs at least one device on the team to make development profiles; the archive is signed for
 //        development and re-signed for the App Store at export)
+//   node asc.mjs create-dist-cert <csr.pem> <out.cer>
+//        creates an Apple Distribution certificate for this run from a CSR; prints its id
+//   node asc.mjs make-profiles <base id> <cert id> <dir>
+//        creates App Store profiles (no devices needed) for the app and its extensions, writes
+//        <dir>/<UUID>.mobileprovision, <dir>/profiles.json ({bundle id: UUID}) and <dir>/profile-ids.json
+//   node asc.mjs cleanup-signing <cert id> <profile-ids.json>
+//        deletes this run's profiles and revokes its distribution certificate (uploaded builds are not affected)
 //   node asc.mjs revoke-dev-certs               -> revokes ALL development certificates (only with Jeff's yes; App Store
 //        and TestFlight builds are not affected, but a Mac that signs debug builds with one of them must make a new one)
 import crypto from 'node:crypto';
@@ -124,6 +131,45 @@ switch (cmd) {
     if (found) { console.log(`exists     ${found.attributes.name} (${found.attributes.status})`); break; }
     await api('POST', '/devices', { data: { type: 'devices', attributes: { name, udid, platform: 'IOS' } } });
     console.log(`registered device ${name}`);
+    break;
+  }
+  case 'create-dist-cert': {
+    const [, csrPath, outPath] = process.argv.slice(2);
+    const csrContent = fs.readFileSync(csrPath, 'utf8').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+    const r = await api('POST', '/certificates', { data: { type: 'certificates', attributes: { certificateType: 'DISTRIBUTION', csrContent } } });
+    fs.writeFileSync(outPath, Buffer.from(r.data.attributes.certificateContent, 'base64'));
+    console.log(r.data.id);
+    break;
+  }
+  case 'make-profiles': {
+    const [, base, certId, dir] = process.argv.slice(2);
+    const ids = await all('/bundleIds?limit=200&fields[bundleIds]=identifier');
+    const map = {}, made = [];
+    const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12);
+    for (const [suffix] of EXTENSIONS) {
+      const identifier = base + suffix;
+      const b = ids.find((x) => x.attributes.identifier === identifier);
+      if (!b) throw new Error(`bundle id ${identifier} is not registered`);
+      const r = await api('POST', '/profiles', { data: { type: 'profiles',
+        attributes: { name: `Edge IT Vault CI ${identifier} ${stamp}`, profileType: 'IOS_APP_STORE' },
+        relationships: { bundleId: { data: { type: 'bundleIds', id: b.id } }, certificates: { data: [{ type: 'certificates', id: certId }] } } } });
+      const uuid = r.data.attributes.uuid;
+      fs.writeFileSync(`${dir}/${uuid}.mobileprovision`, Buffer.from(r.data.attributes.profileContent, 'base64'));
+      map[identifier] = uuid; made.push(r.data.id);
+      console.error(`profile for ${identifier}: ${uuid}`);
+    }
+    fs.writeFileSync(`${dir}/profiles.json`, JSON.stringify(map));
+    fs.writeFileSync(`${dir}/profile-ids.json`, JSON.stringify(made));
+    break;
+  }
+  case 'cleanup-signing': {
+    const [, certId, idsPath] = process.argv.slice(2);
+    if (idsPath && fs.existsSync(idsPath)) {
+      for (const id of JSON.parse(fs.readFileSync(idsPath, 'utf8'))) {
+        try { await api('DELETE', `/profiles/${id}`); console.log(`deleted profile ${id}`); } catch (e) { console.log(String(e)); }
+      }
+    }
+    if (certId) { await api('DELETE', `/certificates/${certId}`); console.log(`revoked distribution certificate ${certId} made by this run`); }
     break;
   }
   case 'revoke-dev-certs': {
