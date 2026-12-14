@@ -13,6 +13,9 @@
 //        for automatic signing; deleting it keeps the team under Apple's certificate limit)
 //   node asc.mjs app-id <bundle id>             -> prints the App Store Connect app id, or nothing
 //   node asc.mjs list-certs                     -> table of the team's certificates (type, name, expiry; no secrets)
+//   node asc.mjs register-device <name> <udid>  -> registers an iPhone as a test device (Xcode automatic signing
+//        needs at least one device on the team to make development profiles; the archive is signed for
+//        development and re-signed for the App Store at export)
 //   node asc.mjs revoke-dev-certs               -> revokes ALL development certificates (only with Jeff's yes; App Store
 //        and TestFlight builds are not affected, but a Mac that signs debug builds with one of them must make a new one)
 import crypto from 'node:crypto';
@@ -113,6 +116,16 @@ switch (cmd) {
     }
     break;
   }
+  case 'register-device': {
+    const [, name, udid] = process.argv.slice(2);
+    if (!name || !udid) throw new Error('usage: register-device <name> <udid>');
+    const have = await all('/devices?limit=200&fields[devices]=name,udid,status');
+    const found = have.find((d) => d.attributes.udid.toLowerCase() === udid.toLowerCase());
+    if (found) { console.log(`exists     ${found.attributes.name} (${found.attributes.status})`); break; }
+    await api('POST', '/devices', { data: { type: 'devices', attributes: { name, udid, platform: 'IOS' } } });
+    console.log(`registered device ${name}`);
+    break;
+  }
   case 'revoke-dev-certs': {
     const certs = await all('/certificates?limit=200&fields[certificates]=certificateType,name,serialNumber');
     for (const c of certs) {
@@ -123,6 +136,6 @@ switch (cmd) {
     break;
   }
   default:
-    console.error('usage: asc.mjs check | ensure-bundle-ids <id> | list-dev-certs | delete-new-dev-certs <file> | app-id <id> | list-certs | revoke-dev-certs');
+    console.error('usage: asc.mjs check | ensure-bundle-ids <id> | list-dev-certs | delete-new-dev-certs <file> | app-id <id> | list-certs | register-device <name> <udid> | revoke-dev-certs');
     process.exit(2);
 }
