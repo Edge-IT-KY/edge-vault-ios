@@ -5,6 +5,13 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at the upstream number, because the server uses it to check client
 compatibility; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.1.2 (2026-12-14), based on upstream v2026.11.0-bwpm
+
+- New: "Apple certificates" workflow (Linux, read-only) and `asc.mjs list-certs`, which list the Apple
+  team's signing certificates by type, name and expiry. The TestFlight build prints the same list. The
+  first TestFlight dry run failed because the team is at Apple's limit of development certificates.
+- Build number 102.
+
 ## 0.1.1 (2026-12-09), based on upstream v2026.11.0-bwpm
 
 - New: App Store screenshots made from the real app screens with sample data (vault, password generator,

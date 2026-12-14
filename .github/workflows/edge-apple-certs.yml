@@ -1,0 +1,30 @@
+name: Apple certificates
+
+# Lists the Apple team's signing certificates (type, name, expiry) so we can see why signing fails.
+# Read-only, runs on Linux (cheap). Uses the same App Store Connect API key secrets as the TestFlight build.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - Scripts/edge/asc/**
+      - .github/workflows/edge-apple-certs.yml
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    env:
+      ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: List certificates
+        env:
+          ASC_KEY_P8: ${{ secrets.EDGE_ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/key.p8"
+          ASC_KEY_PATH="$RUNNER_TEMP/asc/key.p8" node Scripts/edge/asc/asc.mjs list-certs
+          rm -rf "$RUNNER_TEMP/asc"

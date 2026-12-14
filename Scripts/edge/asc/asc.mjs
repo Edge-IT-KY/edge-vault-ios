@@ -12,6 +12,7 @@
 //        deletes development certificates that were not in before.json (Xcode makes one per CI run
 //        for automatic signing; deleting it keeps the team under Apple's certificate limit)
 //   node asc.mjs app-id <bundle id>             -> prints the App Store Connect app id, or nothing
+//   node asc.mjs list-certs                     -> table of the team's certificates (type, name, expiry; no secrets)
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 
@@ -99,7 +100,18 @@ switch (cmd) {
     if (app) console.log(app.id);
     break;
   }
+  case 'list-certs': {
+    const certs = await all('/certificates?limit=200&fields[certificates]=certificateType,name,displayName,expirationDate,platform');
+    const counts = {};
+    for (const c of certs) counts[c.attributes.certificateType] = (counts[c.attributes.certificateType] || 0) + 1;
+    console.log(`${certs.length} certificate(s): ${Object.entries(counts).map(([t, n]) => `${t} ${n}`).join(', ')}`);
+    for (const c of certs.sort((a, b) => a.attributes.certificateType.localeCompare(b.attributes.certificateType))) {
+      const a = c.attributes;
+      console.log(`  ${a.certificateType.padEnd(22)} ${String(a.expirationDate).slice(0, 10)}  ${a.displayName || a.name}  (id ${c.id})`);
+    }
+    break;
+  }
   default:
-    console.error('usage: asc.mjs check | ensure-bundle-ids <id> | list-dev-certs | delete-new-dev-certs <file> | app-id <id>');
+    console.error('usage: asc.mjs check | ensure-bundle-ids <id> | list-dev-certs | delete-new-dev-certs <file> | app-id <id> | list-certs');
     process.exit(2);
 }
