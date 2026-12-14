@@ -1,9 +1,13 @@
 name: Apple certificates
 
 # Lists the Apple team's signing certificates (type, name, expiry) so we can see why signing fails.
-# Read-only, runs on Linux (cheap). Uses the same App Store Connect API key secrets as the TestFlight build.
+# Read-only unless run by hand with revoke_dev_certs = yes (needs Jeff's go). Runs on Linux (cheap). Uses the same App Store Connect API key secrets as the TestFlight build.
 on:
   workflow_dispatch:
+    inputs:
+      revoke_dev_certs:
+        description: Type yes to revoke ALL development certificates (App Store builds are not affected)
+        default: "no"
   pull_request:
     paths:
       - Scripts/edge/asc/**
@@ -26,5 +30,10 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/asc"
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/key.p8"
-          ASC_KEY_PATH="$RUNNER_TEMP/asc/key.p8" node Scripts/edge/asc/asc.mjs list-certs
+          export ASC_KEY_PATH="$RUNNER_TEMP/asc/key.p8"
+          node Scripts/edge/asc/asc.mjs list-certs
+          if [ "${{ inputs.revoke_dev_certs }}" = "yes" ]; then
+            node Scripts/edge/asc/asc.mjs revoke-dev-certs
+            node Scripts/edge/asc/asc.mjs list-certs
+          fi
           rm -rf "$RUNNER_TEMP/asc"

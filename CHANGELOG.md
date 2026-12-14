@@ -10,6 +10,8 @@ compatibility; the App Store build number is major*10000 + minor*100 + patch of 
 - New: "Apple certificates" workflow (Linux, read-only) and `asc.mjs list-certs`, which list the Apple
   team's signing certificates by type, name and expiry. The TestFlight build prints the same list. The
   first TestFlight dry run failed because the team is at Apple's limit of development certificates.
+- New: the "Apple certificates" workflow can revoke all development certificates when run by hand with
+  `revoke_dev_certs` = yes. Only with Jeff's go.
 - Build number 102.
 
 ## 0.1.1 (2026-12-09), based on upstream v2026.11.0-bwpm

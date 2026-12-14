@@ -13,6 +13,8 @@
 //        for automatic signing; deleting it keeps the team under Apple's certificate limit)
 //   node asc.mjs app-id <bundle id>             -> prints the App Store Connect app id, or nothing
 //   node asc.mjs list-certs                     -> table of the team's certificates (type, name, expiry; no secrets)
+//   node asc.mjs revoke-dev-certs               -> revokes ALL development certificates (only with Jeff's yes; App Store
+//        and TestFlight builds are not affected, but a Mac that signs debug builds with one of them must make a new one)
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 
@@ -111,7 +113,16 @@ switch (cmd) {
     }
     break;
   }
+  case 'revoke-dev-certs': {
+    const certs = await all('/certificates?limit=200&fields[certificates]=certificateType,name,serialNumber');
+    for (const c of certs) {
+      if (!devTypes.has(c.attributes.certificateType)) continue;
+      await api('DELETE', `/certificates/${c.id}`);
+      console.log(`revoked development certificate ${c.attributes.name} (id ${c.id})`);
+    }
+    break;
+  }
   default:
-    console.error('usage: asc.mjs check | ensure-bundle-ids <id> | list-dev-certs | delete-new-dev-certs <file> | app-id <id> | list-certs');
+    console.error('usage: asc.mjs check | ensure-bundle-ids <id> | list-dev-certs | delete-new-dev-certs <file> | app-id <id> | list-certs | revoke-dev-certs');
     process.exit(2);
 }
