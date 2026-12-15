@@ -1,0 +1,57 @@
+name: App Store listing
+
+# Edge IT Vault (iOS): puts the App Store listing into App Store Connect through the API
+# (Scripts/edge/asc/listing.mjs): text and URLs from fastlane/metadata_edge, category, copyright,
+# App Review contact and notes, and the screenshots from the branch `edge-screenshots`. It also selects the
+# newest processed build and prints the builds' processing state. It NEVER submits for review.
+# The demo account password and the App Privacy answers are entered by Jeff in App Store Connect.
+# Runs on Linux (cheap). On pull requests it only lists the builds (read-only).
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - Scripts/edge/asc/**
+      - fastlane/metadata_edge/**
+      - .github/workflows/edge-app-store-listing.yml
+
+permissions:
+  contents: read
+
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    env:
+      ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
+      BUNDLE_ID: com.edgeitky.vault
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Screenshots from branch edge-screenshots
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@v5
+        with:
+          ref: edge-screenshots
+          path: screenshots
+
+      - name: Write API key
+        env:
+          ASC_KEY_P8: ${{ secrets.EDGE_ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s\n' "$ASC_KEY_P8" | tr -d '\r' > "$RUNNER_TEMP/asc/key.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/key.p8" >> "$GITHUB_ENV"
+
+      - name: Builds
+        if: github.event_name != 'workflow_dispatch'
+        run: node Scripts/edge/asc/listing.mjs builds "$BUNDLE_ID"
+
+      - name: Push listing
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          ls -la screenshots
+          node Scripts/edge/asc/listing.mjs push "$BUNDLE_ID" fastlane/metadata_edge screenshots
+
+      - name: Remove API key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
