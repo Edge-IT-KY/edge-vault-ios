@@ -1,7 +1,8 @@
 name: Store screenshots
 
-# Edge IT Vault (iOS): renders the App Store screenshots (6.9" iPhone, 1320 x 2868) with the
-# EdgeStoreScreenshotsTests unit test (real views, sample data) on an iOS Simulator, then
+# Edge IT Vault (iOS): renders the App Store screenshots (6.9" iPhone, 1320 x 2868, and 13" iPad,
+# 2064 x 2752, named ipad-*) with the EdgeStoreScreenshotsTests unit test (real views, sample data)
+# on an iPhone and an iPad simulator, then
 # force-pushes the PNGs to the branch `edge-screenshots` and keeps them as an artifact.
 
 on:
@@ -50,16 +51,20 @@ jobs:
           mint run xcodegen --spec project-bwk.yml
           mint run xcodegen --spec project-pm.yml
 
-      - name: Pick a simulator
+      - name: Pick simulators
         run: |
-          udid=$(xcrun simctl list devices available -j | python3 -c '
+          pick() {
+            xcrun simctl list devices available -j | python3 -c '
           import json, sys
+          kind, want = sys.argv[1], sys.argv[2]
           d = json.load(sys.stdin)["devices"]
-          c = [(rt, x) for rt, xs in d.items() if "iOS" in rt for x in xs if x["name"].startswith("iPhone")]
-          pm = [p for p in c if "Pro Max" in p[1]["name"]] or c
+          c = [(rt, x) for rt, xs in d.items() if "iOS" in rt for x in xs if x["name"].startswith(kind)]
+          pm = [p for p in c if want in p[1]["name"]] or c
           pm.sort(key=lambda p: p[0])
-          print(pm[-1][1]["udid"]); print(pm[-1][1]["name"], pm[-1][0], file=sys.stderr)')
-          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+          print(pm[-1][1]["udid"]); print(pm[-1][1]["name"], pm[-1][0], file=sys.stderr)' "$1" "$2"
+          }
+          echo "IPHONE_UDID=$(pick iPhone 'Pro Max')" >> "$GITHUB_ENV"
+          echo "IPAD_UDID=$(pick iPad 'iPad Pro 13')" >> "$GITHUB_ENV"
 
       - name: Render screenshots
         env:
@@ -67,19 +72,28 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p build screenshots
-          xcrun xcodebuild test \
-            -workspace Bitwarden.xcworkspace \
-            -scheme Bitwarden \
-            -testPlan Bitwarden-Unit \
-            -only-testing:BitwardenSharedTests/EdgeStoreScreenshotsTests \
-            -destination "id=$SIM_UDID" \
-            -derivedDataPath build/DerivedData \
-            -skipPackagePluginValidation -skipMacroValidation \
-            CODE_SIGNING_ALLOWED=NO \
-            | tee build/test.log | grep -E "error:|Test Case|TEST (SUCCEEDED|FAILED)|Executed" || true
-          grep -q "TEST SUCCEEDED" build/test.log
+          for sim in "$IPHONE_UDID" "$IPAD_UDID"; do
+            xcrun xcodebuild test \
+              -workspace Bitwarden.xcworkspace \
+              -scheme Bitwarden \
+              -testPlan Bitwarden-Unit \
+              -only-testing:BitwardenSharedTests/EdgeStoreScreenshotsTests \
+              -destination "id=$sim" \
+              -derivedDataPath build/DerivedData \
+              -skipPackagePluginValidation -skipMacroValidation \
+              CODE_SIGNING_ALLOWED=NO \
+              | tee -a build/test.log | grep -E "error:|Test Case|TEST (SUCCEEDED|FAILED)|Executed" || true
+            tail -50 build/test.log | grep -q "TEST SUCCEEDED"
+          done
           ls -la screenshots
-          test "$(ls screenshots/*.png | wc -l)" -ge 3
+          test "$(ls screenshots/*.png | wc -l)" -ge 6
+          test "$(ls screenshots/ipad-*.png | wc -l)" -ge 3
+          python3 - <<'PY'
+          import struct, glob
+          for f in sorted(glob.glob("screenshots/*.png")):
+              w, h = struct.unpack(">II", open(f, "rb").read()[16:24])
+              print(f, w, "x", h)
+          PY
 
       - name: Upload screenshots
         if: always()

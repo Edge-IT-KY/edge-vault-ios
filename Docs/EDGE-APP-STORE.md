@@ -30,14 +30,27 @@ In `project-pm.yml` > `settings`:
   2. `Scripts/edge/asc/asc.mjs` (no dependencies) checks the API key, registers the five bundle ids if
      missing, notes the team's development certificates, and stops early if App Store Connect has no app
      record for `com.edgeitky.vault` yet.
-  3. xcodegen, then `xcodebuild archive` with automatic signing (`-allowProvisioningUpdates` + API key).
-     Xcode registers the app group and capabilities and creates a temporary Apple Development certificate.
-  4. `xcodebuild -exportArchive` with `method app-store-connect`, `destination upload`: re-signs with
-     Apple's cloud-managed distribution certificate and uploads to App Store Connect.
-  5. Deletes the development certificate the run created, and the key file.
+  3. xcodegen, then `xcodebuild archive` signed ad hoc (with the app's entitlements). The Apple team has
+     no registered iPhones, so Xcode automatic signing can't make development profiles; none are needed.
+  4. Makes this run's Apple Distribution certificate (CSR from openssl, `asc.mjs create-dist-cert`) and App
+     Store profiles for the five ids (`asc.mjs make-profiles`), imports them into a temporary keychain,
+     exports the .ipa with manual signing and uploads it with `xcrun altool --upload-app` and the API key.
+     (`xcodebuild -exportArchive` with the API key fails with "Authentication failed"; don't go back to it.)
+  5. Always: deletes the profiles, revokes the certificate (`asc.mjs cleanup-signing`), removes the keychain
+     and the key file. Uploaded builds are not affected.
   The build shows up in TestFlight after Apple's processing (5-30 minutes).
 - Runner: `xcode-27` (GitHub-hosted, macOS 27 with Xcode 27), Xcode from `.xcode-version` or the newest of the same major version
   (`Scripts/edge/select-xcode.sh`).
+
+- `App Store listing` (`edge-app-store-listing.yml`, Linux): Run workflow. `Scripts/edge/asc/listing.mjs`
+  sets the listing from `fastlane/metadata_edge` (name, subtitle, description, keywords, promotional text,
+  support/marketing/privacy URLs, category, copyright, App Review contact, demo account name, review notes),
+  uploads the screenshots from branch `edge-screenshots` (6.9" iPhone `*.png`, 13" iPad `ipad-*.png`),
+  selects the newest processed build and prints the builds' state and export compliance. Never submits.
+- `Store screenshots` (`edge-screenshots.yml`): renders the iPhone and iPad screenshots on simulators and
+  force-pushes them to branch `edge-screenshots`.
+- `Apple certificates` (`edge-apple-certs.yml`, Linux): lists certificates; can revoke development
+  certificates (Jeff's yes) or register a test iPhone.
 
 ## Secrets (names only)
 
@@ -60,10 +73,15 @@ signing).
 
 ## Release to the App Store (only with Jeff's explicit go)
 
-App Store Connect > the app > iOS App > + version (2026.11.0 or the current marketing version) > pick the
-TestFlight build > listing text (fastlane/metadata_edge/en-US), screenshots (6.9" iPhone required),
-privacy policy URL, App Privacy answers, App Review sign-in (play-review style local demo account; Jeff
-types the password) > Add for Review > Submit. Make the repo public first (GPL).
+1. Run `Store screenshots`, then `App Store listing` (fills in everything the API allows).
+2. Jeff in App Store Connect: answer export compliance for the build (TestFlight), type the demo account
+   password (App Store > the version > App Review Information; demo user `play-review@edgeitky.com`, a local
+   vault login, not SSO), App Privacy answers (Data collection: Email address, Name, User ID and Device ID for App
+   Functionality, linked to the user, not used for tracking; everything else Not collected), age rating
+   questionnaire, price (Free) and availability, content rights.
+3. Make the repo public (GPL), then Add for Review > Submit (Jeff's click).
+
+Privacy policy: https://github.com/Edge-IT-KY/edge-vault-extension/blob/main/PRIVACY-IOS.md
 
 ## Pitfalls
 

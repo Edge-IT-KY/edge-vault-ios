@@ -1,0 +1,10 @@
+Edge IT Vault is the password manager that Edge IT, LLC (a managed IT provider in Louisville, KY) gives to its business clients. Accounts are created by each client's administrator through an invitation, so the app has no public sign-up.
+
+How to sign in with the demo account:
+1. Open the app. The server "vault.edgeitky.com" is already selected.
+2. Enter the demo email above, tap Continue, and enter the demo password above as the master password. Use the master password, not "Log in with your work account" (single sign-on needs a client's Microsoft account).
+3. You can add, edit and delete items, try the password generator, and turn on AutoFill in iOS Settings > General > AutoFill & Passwords.
+
+Account deletion: Settings > Account security > Delete account.
+
+The app is open source (GPL-3.0), based on the open-source Bitwarden iOS app, and not affiliated with Bitwarden, Inc. Source: https://github.com/Edge-IT-KY/edge-vault-ios

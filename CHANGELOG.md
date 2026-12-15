@@ -5,6 +5,22 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at the upstream number, because the server uses it to check client
 compatibility; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.1.5 (2026-12-15), based on upstream v2026.11.0-bwpm
+
+- New: "App Store listing" workflow (`edge-app-store-listing.yml`, Linux) and `Scripts/edge/asc/listing.mjs`
+  put the App Store listing into App Store Connect through the API: name, subtitle, description, keywords,
+  promotional text, support, marketing and privacy policy URLs, category (Productivity, Utilities),
+  copyright, App Review contact, demo account name and review notes, and the screenshots. It selects the
+  newest processed build and prints each build's processing state and export compliance. It never submits
+  for review; the demo account password and the App Privacy answers stay with Jeff.
+- New listing files in `fastlane/metadata_edge` (privacy_url, marketing_url, promotional_text, copyright,
+  categories, review_information).
+- Store screenshots now also come in 13" iPad size (2064 x 2752, `ipad-*.png`), which the App Store
+  requires because the app runs on iPad.
+- `Scripts/edge/asc/lib.mjs`: the API helpers shared by `asc.mjs` and `listing.mjs`.
+- Runbook updated with the current signing method and release steps.
+- Build number 105.
+
 ## 0.1.4 (2026-12-14), based on upstream v2026.11.0-bwpm
 
 - Fixed: the TestFlight build no longer needs a registered test iPhone (the Apple team has none). The

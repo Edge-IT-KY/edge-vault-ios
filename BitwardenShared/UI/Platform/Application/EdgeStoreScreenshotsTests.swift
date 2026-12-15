@@ -11,8 +11,9 @@ import XCTest
 
 // MARK: - EdgeStoreScreenshotsTests
 
-/// Edge IT Vault: renders the App Store screenshots (6.9" iPhone, 1320 x 2868 px) from the real
-/// views with sample data. Runs only when `EDGE_SCREENSHOTS_DIR` is set (the "Store screenshots"
+/// Edge IT Vault: renders the App Store screenshots from the real views with sample data: 6.9" iPhone
+/// (1320 x 2868 px) on an iPhone simulator, 13" iPad (2064 x 2752 px, files named `ipad-*`) on an iPad
+/// simulator. Runs only when `EDGE_SCREENSHOTS_DIR` is set (the "Store screenshots"
 /// workflow passes `TEST_RUNNER_EDGE_SCREENSHOTS_DIR`), so normal test runs skip it.
 ///
 class EdgeStoreScreenshotsTests: BitwardenTestCase {
@@ -21,8 +22,11 @@ class EdgeStoreScreenshotsTests: BitwardenTestCase {
     /// The folder the PNG files are written to.
     var outputDirectory: URL!
 
-    /// The screen size of a 6.9" iPhone in points (rendered at 3x).
-    let screenSize = CGSize(width: 440, height: 956)
+    /// True when the tests run on an iPad simulator.
+    @MainActor var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// The screen size in points: 13" iPad (rendered at 2x) or 6.9" iPhone (rendered at 3x).
+    @MainActor var screenSize: CGSize { isPad ? CGSize(width: 1032, height: 1376) : CGSize(width: 440, height: 956) }
 
     // MARK: Setup
 
@@ -120,7 +124,7 @@ class EdgeStoreScreenshotsTests: BitwardenTestCase {
         RunLoop.main.run(until: Date().addingTimeInterval(1.5))
 
         let format = UIGraphicsImageRendererFormat()
-        format.scale = 3
+        format.scale = isPad ? 2 : 3
         format.opaque = true
         let image = UIGraphicsImageRenderer(size: screenSize, format: format).image { context in
             UIColor.systemBackground.setFill()
@@ -131,23 +135,25 @@ class EdgeStoreScreenshotsTests: BitwardenTestCase {
             drawStatusBar()
         }
         let data = try XCTUnwrap(image.pngData())
-        try data.write(to: outputDirectory.appendingPathComponent("\(name).png"))
+        let fileName = isPad ? "ipad-\(name)" : name
+        try data.write(to: outputDirectory.appendingPathComponent("\(fileName).png"))
         window.isHidden = true
     }
 
     /// Draws a simple status bar ("9:41") like Apple's marketing screenshots.
+    @MainActor
     private func drawStatusBar() {
         let attributes: [NSAttributedString.Key: Any] = [
             .font: UIFont.systemFont(ofSize: 17, weight: .semibold),
             .foregroundColor: UIColor.label,
         ]
-        ("9:41" as NSString).draw(at: CGPoint(x: 52, y: 20), withAttributes: attributes)
+        ("9:41" as NSString).draw(at: CGPoint(x: isPad ? 24 : 52, y: isPad ? 8 : 20), withAttributes: attributes)
         let config = UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
-        var x: CGFloat = 330
+        var x: CGFloat = screenSize.width - (isPad ? 90 : 110)
         for symbol in ["cellularbars", "wifi", "battery.100percent"] {
             if let image = UIImage(systemName: symbol, withConfiguration: config)?
                 .withTintColor(.label, renderingMode: .alwaysOriginal) {
-                image.draw(at: CGPoint(x: x, y: 22))
+                image.draw(at: CGPoint(x: x, y: isPad ? 10 : 22))
                 x += image.size.width + 6
             }
         }
