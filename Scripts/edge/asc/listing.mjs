@@ -7,6 +7,9 @@
 // Commands:
 //   node listing.mjs builds <bundle id>
 //        lists the latest uploaded builds: version, build number, processing state, export compliance
+//   node listing.mjs status <bundle id>
+//        read-only: the App Store versions and their review state, and the review submissions with their items.
+//        (Apple's API does not return Resolution Center messages; those are read in App Store Connect.)
 //   node listing.mjs push <bundle id> <metadata dir> <screenshots dir>
 //        sets, from the fastlane-style files in <metadata dir>:
 //          app info: name, subtitle, privacy policy URL (en-US), primary and secondary category
@@ -140,6 +143,26 @@ switch (cmd) {
   case 'builds': {
     const app = await findApp(bundleId);
     console.log(`${app.attributes.name}: latest builds`);
+    printBuilds(await latestBuilds(app.id));
+    break;
+  }
+  case 'status': {
+    const app = await findApp(bundleId);
+    console.log(`${app.attributes.name} (${app.id}): App Store versions`);
+    const versions = await all(`/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=50`);
+    for (const v of versions) {
+      const a = v.attributes;
+      console.log(`  ${a.versionString}  appVersionState=${a.appVersionState || '-'}  appStoreState=${a.appStoreState || '-'}  release=${a.releaseType || '-'}  created ${a.createdDate}`);
+    }
+    console.log('Review submissions:');
+    const subs = await all(`/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=50`);
+    if (!subs.length) console.log('  none');
+    for (const s of subs) {
+      const a = s.attributes;
+      console.log(`  ${s.id}  state=${a.state}  submitted ${a.submittedDate || '-'}`);
+      const items = await all(`/reviewSubmissions/${s.id}/items?limit=50`);
+      for (const i of items) console.log(`    item ${i.id}  state=${i.attributes.state}`);
+    }
     printBuilds(await latestBuilds(app.id));
     break;
   }
