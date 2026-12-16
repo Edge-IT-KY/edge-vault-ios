@@ -16,9 +16,9 @@ settings:
   # - EDGE_VERSION is our own number, bumped on every change.
   # - CURRENT_PROJECT_VERSION (the App Store build number) = major*10000 + minor*100 + patch of EDGE_VERSION.
   # - MARKETING_VERSION stays the upstream Bitwarden release, because the server checks the client version.
-  EDGE_VERSION: 0.1.5
+  EDGE_VERSION: 0.1.6
   MARKETING_VERSION: 2026.11.0
-  CURRENT_PROJECT_VERSION: 105
+  CURRENT_PROJECT_VERSION: 106
 projectReferences:
   BitwardenKit:
     path: BitwardenKit.xcodeproj

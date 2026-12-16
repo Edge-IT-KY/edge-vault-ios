@@ -5,7 +5,7 @@ name: App Store listing
 # App Review contact and notes, and the screenshots from the branch `edge-screenshots`. It also selects the
 # newest processed build and prints the builds' processing state. It NEVER submits for review.
 # The demo account password and the App Privacy answers are entered by Jeff in App Store Connect.
-# Runs on Linux (cheap). On pull requests it only lists the builds (read-only).
+# Runs on Linux (cheap). On pull requests it only prints the review status and builds (read-only).
 on:
   workflow_dispatch:
   pull_request:
@@ -42,9 +42,9 @@ jobs:
           printf '%s\n' "$ASC_KEY_P8" | tr -d '\r' > "$RUNNER_TEMP/asc/key.p8"
           echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/key.p8" >> "$GITHUB_ENV"
 
-      - name: Builds
+      - name: Review status (read-only)
         if: github.event_name != 'workflow_dispatch'
-        run: node Scripts/edge/asc/listing.mjs builds "$BUNDLE_ID"
+        run: node Scripts/edge/asc/listing.mjs status "$BUNDLE_ID"
 
       - name: Push listing
         if: github.event_name == 'workflow_dispatch'

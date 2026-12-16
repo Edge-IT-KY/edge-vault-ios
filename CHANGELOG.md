@@ -5,6 +5,13 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at the upstream number, because the server uses it to check client
 compatibility; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.1.6 (2026-12-16), based on upstream v2026.11.0-bwpm
+
+- New: `listing.mjs status` prints, read-only, each App Store version's review state and the review
+  submissions with their items, plus the latest builds. The "App Store listing" workflow runs it on pull
+  requests (in place of `builds`), so the review status can be checked through the API without a browser
+  sign-in. Apple's API does not return Resolution Center messages; those stay in App Store Connect.
+
 ## 0.1.5 (2026-12-15), based on upstream v2026.11.0-bwpm
 
 - New: "App Store listing" workflow (`edge-app-store-listing.yml`, Linux) and `Scripts/edge/asc/listing.mjs`
