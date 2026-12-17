@@ -5,6 +5,12 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at the upstream number, because the server uses it to check client
 compatibility; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.1.8 (2026-12-17), based on upstream v2026.11.0-bwpm
+
+- "App Store listing" workflow gets an `app` input: `safari` pushes the Mac App Store listing of Edge IT Vault for
+  Safari (`fastlane/metadata_edge_safari`, screenshots `fastlane/screenshots_edge_safari`, 1280x800 Mac set) through
+  the same `listing.mjs` (`ASC_PLATFORM=MAC_OS`). The iPhone app is unchanged.
+
 ## 0.1.7 (2026-12-17), based on upstream v2026.11.0-bwpm
 
 - New workflow "Safari app (Mac App Store)" (`edge-safari-mac.yml`, helper `Scripts/edge/asc/mac.mjs`): builds Edge IT

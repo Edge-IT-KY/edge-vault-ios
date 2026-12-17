@@ -8,6 +8,12 @@ name: App Store listing
 # Runs on Linux (cheap). On pull requests it only prints the review status and builds (read-only).
 on:
   workflow_dispatch:
+    inputs:
+      app:
+        description: "Which app: the iPhone/iPad app, or Edge IT Vault for Safari (Mac)"
+        type: choice
+        options: [iphone, safari]
+        default: iphone
   pull_request:
     paths:
       - Scripts/edge/asc/**
@@ -23,12 +29,14 @@ jobs:
     env:
       ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
-      BUNDLE_ID: com.edgeitky.vault
+      BUNDLE_ID: ${{ inputs.app == 'safari' && 'com.edgeitky.vault-safari' || 'com.edgeitky.vault' }}
+      ASC_PLATFORM: ${{ inputs.app == 'safari' && 'MAC_OS' || 'IOS' }}
+      METADATA: ${{ inputs.app == 'safari' && 'fastlane/metadata_edge_safari' || 'fastlane/metadata_edge' }}
     steps:
       - uses: actions/checkout@v5
 
       - name: Screenshots from branch edge-screenshots
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.app != 'safari'
         uses: actions/checkout@v5
         with:
           ref: edge-screenshots
@@ -49,8 +57,10 @@ jobs:
       - name: Push listing
         if: github.event_name == 'workflow_dispatch'
         run: |
-          ls -la screenshots
-          node Scripts/edge/asc/listing.mjs push "$BUNDLE_ID" fastlane/metadata_edge screenshots
+          SHOTS=screenshots
+          if [ "$ASC_PLATFORM" = MAC_OS ]; then SHOTS=fastlane/screenshots_edge_safari; fi
+          ls -la "$SHOTS"
+          node Scripts/edge/asc/listing.mjs push "$BUNDLE_ID" "$METADATA" "$SHOTS"
 
       - name: Remove API key
         if: always()

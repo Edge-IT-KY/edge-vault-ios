@@ -1,0 +1,9 @@
+Edge IT Vault for Safari is the Safari extension of the password manager that Edge IT, LLC (a managed IT provider in Louisville, KY) gives to its business clients. Accounts are created by each client's administrator through an invitation, so there is no public sign-up.
+
+How to test with the demo account:
+1. Open the Edge IT Vault app and click "Open Safari Extension Settings…". In Safari Settings > Extensions, tick Edge IT Vault and allow it on all websites.
+2. Click the padlock icon in Safari's toolbar. The server "vault.edgeitky.com" is already selected.
+3. Enter the demo email above, click Continue, and enter the demo password above as the master password (use the master password, not single sign-on, which needs a client's Microsoft account).
+4. The vault has sample logins. Visit one of their websites to see the fill menu on the login form, or fill from the toolbar popup. You can also add, edit and delete items and try the password generator.
+
+The extension is open source (GPL-3.0), based on the open-source Bitwarden browser extension, and not affiliated with Bitwarden, Inc. Source: https://github.com/Edge-IT-KY/edge-vault-extension
