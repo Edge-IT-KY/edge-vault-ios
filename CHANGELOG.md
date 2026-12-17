@@ -5,6 +5,15 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at the upstream number, because the server uses it to check client
 compatibility; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.1.7 (2026-12-17), based on upstream v2026.11.0-bwpm
+
+- New workflow "Safari app (Mac App Store)" (`edge-safari-mac.yml`, helper `Scripts/edge/asc/mac.mjs`): builds Edge IT
+  Vault for Safari (the Mac app that carries the Edge IT Vault browser extension, code in Edge-IT-KY/edge-vault-extension
+  under `apps/browser/src/safari`), signs it for the Mac App Store with certificates and profiles made for the run and
+  deleted afterwards, and uploads it to App Store Connect (bundle `com.edgeitky.vault-safari`). Runs daily and uploads
+  only when the extension has a version App Store Connect does not have yet; never submits for review. The iPhone app
+  itself is unchanged.
+
 ## 0.1.6 (2026-12-16), based on upstream v2026.11.0-bwpm
 
 - New: `listing.mjs status` prints, read-only, each App Store version's review state and the review
