@@ -1,0 +1,259 @@
+name: Safari app (Mac App Store)
+
+# Edge IT Vault for Safari: builds the Mac app that carries the Edge IT Vault extension into Safari, signs it for the
+# Mac App Store and uploads it to App Store Connect (bundle com.edgeitky.vault-safari).
+# The code lives in Edge-IT-KY/edge-vault-extension (apps/browser/src/safari; the extension itself is the same build as
+# Chrome and Edge). It is built here because this repo holds the App Store Connect API key secrets and the Xcode runner.
+#
+# Runs every morning and uploads only when the extension's main branch has a version App Store Connect does not have
+# yet. Pull requests that change it build and sign without uploading. Run it by hand: Actions > Safari app (Mac App Store) > Run workflow. It never submits anything for App Review.
+#
+# Signing, like the iOS TestFlight workflow: the archive is ad-hoc signed; this run then makes its own Mac App
+# Distribution and Mac Installer Distribution certificates and Mac App Store profiles through the API, exports the
+# signed .pkg, uploads it with altool, and revokes / deletes them again (team certificate limits).
+# Secrets: EDGE_APPLE_TEAM_ID, EDGE_ASC_KEY_ID, EDGE_ASC_ISSUER_ID, EDGE_ASC_KEY_P8 (same as edge-testflight.yml).
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/edge-safari-mac.yml
+      - Scripts/edge/asc/mac.mjs
+  schedule:
+    - cron: "17 11 * * *" # 6:17 AM Eastern (standard time)
+  workflow_dispatch:
+    inputs:
+      extension_ref:
+        description: "Extension branch, tag or commit to build"
+        type: string
+        default: main
+      upload:
+        description: "Upload to App Store Connect (off = build the .pkg only)"
+        type: boolean
+        default: true
+      force:
+        description: "Build even if this version is already in App Store Connect (new build number)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: safari-mac
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  APP_ID: com.edgeitky.vault-safari
+  EXT_REPO: Edge-IT-KY/edge-vault-extension
+
+jobs:
+  safari:
+    name: Build and upload
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env:
+      UPLOAD: ${{ github.event_name == 'schedule' || inputs.upload }}
+      FORCE: ${{ inputs.force || false }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Check out the extension
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ env.EXT_REPO }}
+          ref: ${{ inputs.extension_ref || 'main' }}
+          path: ext
+          persist-credentials: false
+
+      - name: Version
+        run: |
+          V=$(node -p "require('./ext/apps/browser/src/manifest.json').version")
+          IFS=. read -r MA MI PA <<< "$V"
+          B="$((MA * 10000 + MI * 100 + PA)).${GITHUB_RUN_NUMBER}"
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          echo "BUILD_NUMBER=$B" >> "$GITHUB_ENV"
+          echo "Extension version $V, build $B"
+
+      - name: Check secrets
+        env:
+          TEAM: ${{ secrets.EDGE_APPLE_TEAM_ID }}
+          KID: ${{ secrets.EDGE_ASC_KEY_ID }}
+          ISS: ${{ secrets.EDGE_ASC_ISSUER_ID }}
+          P8: ${{ secrets.EDGE_ASC_KEY_P8 }}
+        run: |
+          for n in TEAM KID ISS P8; do
+            if [ -z "${!n}" ]; then echo "::error::Missing App Store Connect secrets (see Docs/EDGE-APP-STORE.md)."; exit 1; fi
+          done
+
+      - name: Write API key
+        env:
+          KID: ${{ secrets.EDGE_ASC_KEY_ID }}
+          P8: ${{ secrets.EDGE_ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"; chmod 700 "$RUNNER_TEMP/asc"
+          printf '%s\n' "$P8" | tr -d '\r' > "$RUNNER_TEMP/asc/AuthKey_${KID}.p8"
+          mkdir -p ~/.appstoreconnect/private_keys
+          cp "$RUNNER_TEMP/asc/AuthKey_${KID}.p8" ~/.appstoreconnect/private_keys/
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/AuthKey_${KID}.p8" >> "$GITHUB_ENV"
+
+      - name: Register app ids, check what App Store Connect has
+        id: check
+        env:
+          ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
+        run: |
+          node Scripts/edge/asc/mac.mjs ensure-bundle-ids "$APP_ID"
+          app=$(node Scripts/edge/asc/mac.mjs app-id "$APP_ID")
+          if [ -z "$app" ] && [ "$UPLOAD" = "true" ]; then
+            echo "::error::App Store Connect has no app for $APP_ID yet. Create it once (Apps > + > New App > macOS, bundle ID $APP_ID, see Docs/EDGE-APP-STORE.md), then run this again."
+            exit 1
+          fi
+          if [ -n "$app" ] && [ "$FORCE" != "true" ] && [ "$(node Scripts/edge/asc/mac.mjs uploaded "$APP_ID" "$VERSION")" = "yes" ]; then
+            echo "App Store Connect already has $VERSION. Nothing to do."
+            echo "### Safari app: $VERSION is already in App Store Connect, nothing uploaded" >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v5
+        if: steps.check.outputs.skip != '1'
+        with:
+          node-version-file: ext/.nvmrc
+
+      - name: Build the Safari extension
+        if: steps.check.outputs.skip != '1'
+        working-directory: ext
+        run: |
+          npm ci --no-audit --no-fund
+          cd apps/browser && npm run build:prod:safari
+
+      - name: Select Xcode
+        if: steps.check.outputs.skip != '1'
+        run: Scripts/edge/select-xcode.sh
+
+      - name: Archive
+        if: steps.check.outputs.skip != '1'
+        env:
+          TEAM: ${{ secrets.EDGE_APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          mkdir -p build dist
+          xcrun xcodebuild archive \
+            -project ext/apps/browser/src/safari/desktop.xcodeproj \
+            -scheme desktop \
+            -configuration Release \
+            -destination "generic/platform=macOS" \
+            -archivePath build/EdgeITVaultSafari.xcarchive \
+            -derivedDataPath build/DerivedData \
+            DEVELOPMENT_TEAM="$TEAM" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="-" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            MARKETING_VERSION="$VERSION" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            | tee build/archive.log | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
+          grep -q "ARCHIVE SUCCEEDED" build/archive.log
+
+      - name: Make Mac App Store signing for this run
+        if: steps.check.outputs.skip != '1'
+        env:
+          ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
+        run: |
+          S="$RUNNER_TEMP/asc/signing"; mkdir -p "$S"
+          pw=$(/usr/bin/openssl rand -hex 16)
+          kc="$RUNNER_TEMP/asc/edge-safari.keychain-db"
+          security create-keychain -p "$pw" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$pw" "$kc"
+          echo "SIGNING_KEYCHAIN=$kc" >> "$GITHUB_ENV"
+          for t in app:MAC_APP_DISTRIBUTION installer:MAC_INSTALLER_DISTRIBUTION; do
+            n=${t%%:*}; type=${t#*:}
+            /usr/bin/openssl genrsa -out "$S/$n.key" 2048 2>/dev/null
+            /usr/bin/openssl req -new -key "$S/$n.key" -subj "/CN=Edge IT Vault Safari CI/O=Edge IT/C=US" -out "$S/$n.csr"
+            id=$(node Scripts/edge/asc/mac.mjs create-cert "$type" "$S/$n.csr" "$S/$n.cer")
+            echo "CERT_ID_${n}=$id" >> "$GITHUB_ENV"
+            [ "$n" = app ] && echo "$id" > "$S/app-cert-id"
+            /usr/bin/openssl x509 -inform DER -in "$S/$n.cer" -out "$S/$n.pem"
+            /usr/bin/openssl pkcs12 -export -inkey "$S/$n.key" -in "$S/$n.pem" -out "$S/$n.p12" -passout "pass:$pw"
+            security import "$S/$n.p12" -k "$kc" -P "$pw" -T /usr/bin/codesign -T /usr/bin/productbuild -T /usr/bin/security
+            sha=$(/usr/bin/openssl x509 -inform DER -in "$S/$n.cer" -noout -fingerprint -sha1 | sed 's/.*=//; s/://g')
+            echo "SHA_${n}=$sha" >> "$GITHUB_ENV"
+            echo "$n certificate: $(/usr/bin/openssl x509 -inform DER -in "$S/$n.cer" -noout -subject)"
+            rm -f "${S:?}/${n:?}.key" "${S:?}/${n:?}.p12"
+          done
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pw" "$kc" >/dev/null
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v "$kc"
+          node Scripts/edge/asc/mac.mjs make-profiles "$APP_ID" "$(cat "$S/app-cert-id")" "$S"
+          for dir in ~/Library/MobileDevice/Provisioning\ Profiles ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles; do
+            mkdir -p "$dir"; cp "$S"/*.provisionprofile "$dir"/
+          done
+
+      - name: Export the signed .pkg
+        if: steps.check.outputs.skip != '1'
+        env:
+          TEAM: ${{ secrets.EDGE_APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          S="$RUNNER_TEMP/asc/signing"
+          profiles=$(node -e 'const m=require(process.argv[1]);for(const [k,v] of Object.entries(m))console.log(`<key>${k}</key><string>${v}</string>`)' "$S/profiles.json")
+          cat > build/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>${SHA_app}</string>
+            <key>installerSigningCertificate</key><string>${SHA_installer}</string>
+            <key>teamID</key><string>${TEAM}</string>
+            <key>provisioningProfiles</key><dict>${profiles}</dict>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcrun xcodebuild -exportArchive \
+            -archivePath build/EdgeITVaultSafari.xcarchive \
+            -exportPath dist \
+            -exportOptionsPlist build/ExportOptions.plist \
+            | tee build/export.log | grep -E "error|EXPORT (SUCCEEDED|FAILED)" || true
+          grep -q "EXPORT SUCCEEDED" build/export.log
+          ls -la dist
+          pkg=$(ls dist/*.pkg | head -1)
+          echo "PKG=$pkg" >> "$GITHUB_ENV"
+          tmp=$(mktemp -d); pkgutil --expand-full "$pkg" "$tmp/x" >/dev/null 2>&1 || true
+          app=$(find "$tmp/x" -maxdepth 4 -name "*.app" | head -1)
+          if [ -n "$app" ]; then codesign -dv --entitlements - "$app" 2>&1 | head -40 || true; fi
+
+      - name: Upload to App Store Connect
+        if: steps.check.outputs.skip != '1' && env.UPLOAD == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
+        run: |
+          xcrun altool --upload-app -f "$PKG" -t macos --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" --output-format normal
+          echo "### Uploaded Edge IT Vault for Safari $VERSION (build $BUILD_NUMBER) to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload artifacts
+        if: always() && steps.check.outputs.skip != '1'
+        uses: actions/upload-artifact@v5
+        with:
+          name: edge-it-vault-safari-${{ env.VERSION }}
+          path: |
+            dist/
+            build/*.log
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Delete this run's certificates, profiles, keychain and key files
+        if: always()
+        env:
+          ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
+        run: |
+          if [ -n "${ASC_KEY_PATH:-}" ] && [ -f "$ASC_KEY_PATH" ]; then
+            node Scripts/edge/asc/mac.mjs cleanup "$RUNNER_TEMP/asc/signing/profile-ids.json" "${CERT_ID_app:-}" "${CERT_ID_installer:-}" || true
+          fi
+          if [ -n "${SIGNING_KEYCHAIN:-}" ]; then security delete-keychain "$SIGNING_KEYCHAIN" || true; fi
+          rm -rf "${RUNNER_TEMP:?}/asc" ~/.appstoreconnect/private_keys

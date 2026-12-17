@@ -49,6 +49,16 @@ In `project-pm.yml` > `settings`:
   selects the newest processed build and prints the builds' state and export compliance. Never submits.
 - `Store screenshots` (`edge-screenshots.yml`): renders the iPhone and iPad screenshots on simulators and
   force-pushes them to branch `edge-screenshots`.
+- `Safari app (Mac App Store)` (`edge-safari-mac.yml`, runner `xcode-27`): the Mac app "Edge IT Vault for Safari"
+  (bundle `com.edgeitky.vault-safari`, extension `com.edgeitky.vault-safari.extension`, both registered for macOS by
+  `Scripts/edge/asc/mac.mjs`). Code: Edge-IT-KY/edge-vault-extension, `apps/browser/src/safari` (Xcode project
+  `desktop.xcodeproj`, scheme `desktop`) wrapping `npm run build:prod:safari` (Manifest V2, same code as Chrome).
+  Daily at 6:17 AM ET and by hand; uploads only when App Store Connect has no build of the extension's version yet
+  (input `force` uploads anyway). Version = extension version; build = major*10000+minor*100+patch, then `.run number`.
+  Signs like TestFlight but for the Mac: this run's Mac App Distribution + Mac Installer Distribution certificates and
+  Mac App Store profiles, export to a signed .pkg, `altool -t macos`, then revoke/delete. Pull requests that change it
+  build and sign without uploading. Needs the macOS app record in App Store Connect once (Apps > + > New App >
+  macOS, name "Edge IT Vault for Safari", bundle id `com.edgeitky.vault-safari`, SKU `edge-it-vault-safari`).
 - `Apple certificates` (`edge-apple-certs.yml`, Linux): lists certificates; can revoke development
   certificates (Jeff's yes) or register a test iPhone.
 
