@@ -19,10 +19,14 @@
 //          App Store Connect and never passes through here)
 //        uploads the screenshots in <screenshots dir> (*.png for 6.9" iPhone, ipad-*.png for 13" iPad), replacing a
 //        screenshot with the same file name, and selects the newest processed build for the version.
+//   Env ASC_PLATFORM=MAC_OS works on the Mac app (Edge IT Vault for Safari): all *.png go to the Mac (APP_DESKTOP) set.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { api, all } from './lib.mjs';
+
+// IOS (the iPhone/iPad app, default) or MAC_OS (Edge IT Vault for Safari).
+const PLATFORM = process.env.ASC_PLATFORM || 'IOS';
 
 const read = (dir, name) => {
   const file = path.join(dir, name);
@@ -69,7 +73,7 @@ function printBuilds(builds) {
 }
 
 async function editableVersion(appId) {
-  const versions = await all(`/apps/${appId}/appStoreVersions?filter[platform]=IOS&limit=50`);
+  const versions = await all(`/apps/${appId}/appStoreVersions?filter[platform]=${PLATFORM}&limit=50`);
   const editable = ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'];
   const state = (v) => v.attributes.appVersionState || v.attributes.appStoreState;
   const v = versions.find((x) => editable.includes(state(x)));
@@ -149,13 +153,13 @@ switch (cmd) {
   case 'status': {
     const app = await findApp(bundleId);
     console.log(`${app.attributes.name} (${app.id}): App Store versions`);
-    const versions = await all(`/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=50`);
+    const versions = await all(`/apps/${app.id}/appStoreVersions?filter[platform]=${PLATFORM}&limit=50`);
     for (const v of versions) {
       const a = v.attributes;
       console.log(`  ${a.versionString}  appVersionState=${a.appVersionState || '-'}  appStoreState=${a.appStoreState || '-'}  release=${a.releaseType || '-'}  created ${a.createdDate}`);
     }
     console.log('Review submissions:');
-    const subs = await all(`/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=50`);
+    const subs = await all(`/reviewSubmissions?filter[app]=${app.id}&filter[platform]=${PLATFORM}&limit=50`);
     if (!subs.length) console.log('  none');
     for (const s of subs) {
       const a = s.attributes;
@@ -257,8 +261,12 @@ switch (cmd) {
     const pngs = fs.existsSync(shotsDir) ? fs.readdirSync(shotsDir).filter((f) => f.endsWith('.png')).sort() : [];
     const full = (f) => path.join(shotsDir, f);
     console.log('Screenshots:');
-    await uploadScreenshots(verLoc.id, 'APP_IPHONE_67', pngs.filter((f) => !f.startsWith('ipad-')).map(full));
-    await uploadScreenshots(verLoc.id, 'APP_IPAD_PRO_3GEN_129', pngs.filter((f) => f.startsWith('ipad-')).map(full));
+    if (PLATFORM === 'MAC_OS') {
+      await uploadScreenshots(verLoc.id, 'APP_DESKTOP', pngs.map(full));
+    } else {
+      await uploadScreenshots(verLoc.id, 'APP_IPHONE_67', pngs.filter((f) => !f.startsWith('ipad-')).map(full));
+      await uploadScreenshots(verLoc.id, 'APP_IPAD_PRO_3GEN_129', pngs.filter((f) => f.startsWith('ipad-')).map(full));
+    }
 
     // Build.
     if (build) {

@@ -47,6 +47,8 @@ In `project-pm.yml` > `settings`:
   support/marketing/privacy URLs, category, copyright, App Review contact, demo account name, review notes),
   uploads the screenshots from branch `edge-screenshots` (6.9" iPhone `*.png`, 13" iPad `ipad-*.png`),
   selects the newest processed build and prints the builds' state and export compliance. Never submits.
+  Input `app: safari` does the same for the Mac app (Edge IT Vault for Safari) from `fastlane/metadata_edge_safari`
+  and `fastlane/screenshots_edge_safari`.
 - `Store screenshots` (`edge-screenshots.yml`): renders the iPhone and iPad screenshots on simulators and
   force-pushes them to branch `edge-screenshots`.
 - `Safari app (Mac App Store)` (`edge-safari-mac.yml`, runner `xcode-27`): the Mac app "Edge IT Vault for Safari"

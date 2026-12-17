@@ -1,0 +1,24 @@
+Edge IT Vault for Safari is the password manager Edge IT provides to its clients, as a Safari extension for your Mac. It keeps your logins, passkeys, cards and secure notes in an encrypted vault and fills them in for you on the websites you use.
+
+For Edge IT clients
+You need an Edge IT Vault account. Your Edge IT administrator sets it up and sends you an invitation. After installing, open the app, click "Open Safari Extension Settings", turn on Edge IT Vault and allow it on all websites. Then click the padlock in Safari's toolbar and sign in with your work email and master password, or with single sign-on. If you are not an Edge IT client, contact Edge IT at Support@EdgeITKY.com or (502) 473-5500.
+
+What it does
+• Fill usernames and passwords on websites, from the toolbar, the right-click menu or the menu on login fields
+• Fill verification codes (TOTP) for two-step login
+• Save new logins as you sign in, and update them when you change a password
+• Passkeys: save and use passkeys for sites that support them
+• Password generator for strong, unique passwords
+• Cards, identities and secure notes
+• Share items with your team through your organization's collections
+• The same vault as the Edge IT Vault extension for Chrome and Edge and the iPhone and Android apps, always in sync
+
+Security
+• Your vault is encrypted on your Mac with a key only you have, before anything is synced. Edge IT cannot read it.
+• Your data syncs only to vault.edgeitky.com, Edge IT's own server.
+• No ads, no analytics, no tracking.
+
+Open source
+Edge IT Vault is free software under the GPL-3.0 license. It is based on the open-source Bitwarden browser extension and is not affiliated with or endorsed by Bitwarden, Inc. Source code: https://github.com/Edge-IT-KY/edge-vault-extension
+
+Support: Support@EdgeITKY.com, (502) 473-5500, https://edgeitky.com/contact
