@@ -202,7 +202,13 @@ switch (cmd) {
     const review = path.join(metaDir, 'review_information');
     console.log(`App: ${app.attributes.name} (${app.id})`);
 
-    // App info: name, subtitle, privacy policy URL, categories.
+    // The version being prepared (created first, so App Store Connect opens a new editable app info with it).
+    const builds = (await latestBuilds(app.id)).filter((b) => b.state === 'VALID' && !b.expired);
+    const build = builds[0];
+    const version = await editableOrNewVersion(app.id, build?.version);
+
+    // App info: name, subtitle, privacy policy URL, categories. Locked while only a live version exists.
+    try {
     const infos = await all(`/apps/${app.id}/appInfos`);
     const live = ['READY_FOR_DISTRIBUTION', 'READY_FOR_SALE'];
     const info = infos.find((i) => !live.includes(i.attributes.state || i.attributes.appStoreState)) || infos[0];
@@ -223,11 +229,10 @@ switch (cmd) {
       await api('PATCH', `/appInfos/${info.id}`, { data: { type: 'appInfos', id: info.id, relationships } });
       console.log(`Categories: ${primary}${secondary ? `, ${secondary}` : ''}`);
     }
-
-    // The version being prepared.
-    const builds = (await latestBuilds(app.id)).filter((b) => b.state === 'VALID' && !b.expired);
-    const build = builds[0];
-    const version = await editableOrNewVersion(app.id, build?.version);
+    } catch (e) {
+      if (!String(e.message).includes('409')) throw e;
+      console.log('App info is locked in its current state; name, subtitle, privacy URL and categories left as they are');
+    }
     await api('PATCH', `/appStoreVersions/${version.id}`, {
       data: {
         type: 'appStoreVersions',
