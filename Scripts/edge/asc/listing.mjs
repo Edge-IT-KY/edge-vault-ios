@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Edge IT Vault (iOS): puts the App Store listing into App Store Connect through the API, so it does not depend on
-// anyone being signed in to a browser. It never submits anything for review; that stays a click by Jeff.
+// anyone being signed in to a browser. Only the `submit` command sends a version to App Review, and the workflow
+// runs it only when the "submit" box is ticked by hand, after Jeff's go for that release.
 //
 // Credentials come from the environment (GitHub secrets), never from files in the repo: see lib.mjs.
 //
@@ -19,6 +20,11 @@
 //          App Store Connect and never passes through here)
 //        uploads the screenshots in <screenshots dir> (*.png for 6.9" iPhone, ipad-*.png for 13" iPad), replacing a
 //        screenshot with the same file name, and selects the newest processed build for the version.
+//        When no version can be edited (the last one was approved), it first creates the next version from the newest
+//        processed build's version number. What's New comes from en-US/release_notes.txt.
+//   node listing.mjs submit <bundle id>
+//        answers export compliance on the selected build with the same answer as the newest earlier build (only if
+//        it is not answered yet), then sends the version being prepared to App Review.
 //   Env ASC_PLATFORM=MAC_OS works on the Mac app (Edge IT Vault for Safari): all *.png go to the Mac (APP_DESKTOP) set.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -79,6 +85,26 @@ async function editableVersion(appId) {
   const v = versions.find((x) => editable.includes(state(x)));
   if (!v) throw new Error(`No App Store version that can be edited (states: ${versions.map(state).join(', ')})`);
   return v;
+}
+
+// The version being prepared, or a new one for `versionString` when every existing version is past review.
+async function editableOrNewVersion(appId, versionString) {
+  try {
+    return await editableVersion(appId);
+  } catch (e) {
+    if (!versionString) throw e;
+    const versions = await all(`/apps/${appId}/appStoreVersions?filter[platform]=${PLATFORM}&limit=50`);
+    if (versions.some((v) => v.attributes.versionString === versionString)) throw e;
+    const r = await api('POST', '/appStoreVersions', {
+      data: {
+        type: 'appStoreVersions',
+        attributes: { platform: PLATFORM, versionString },
+        relationships: { app: { data: { type: 'apps', id: appId } } },
+      },
+    });
+    console.log(`Created App Store version ${versionString}`);
+    return r.data;
+  }
 }
 
 async function enUS(listPath) {
@@ -199,9 +225,9 @@ switch (cmd) {
     }
 
     // The version being prepared.
-    const version = await editableVersion(app.id);
     const builds = (await latestBuilds(app.id)).filter((b) => b.state === 'VALID' && !b.expired);
     const build = builds[0];
+    const version = await editableOrNewVersion(app.id, build?.version);
     await api('PATCH', `/appStoreVersions/${version.id}`, {
       data: {
         type: 'appStoreVersions',
@@ -221,6 +247,7 @@ switch (cmd) {
           promotionalText: read(en, 'promotional_text.txt'),
           supportUrl: read(en, 'support_url.txt'),
           marketingUrl: read(en, 'marketing_url.txt'),
+          whatsNew: read(en, 'release_notes.txt'),
         }),
       },
     });
@@ -284,7 +311,43 @@ switch (cmd) {
     console.log('Nothing was submitted for review.');
     break;
   }
+  case 'submit': {
+    const app = await findApp(bundleId);
+    const version = await editableVersion(app.id);
+    const build = (await api('GET', `/appStoreVersions/${version.id}/build`)).data;
+    if (!build) throw new Error(`Version ${version.attributes.versionString} has no build selected; run push first`);
+    if (build.attributes.processingState !== 'VALID') throw new Error(`Build ${build.attributes.version} is ${build.attributes.processingState}`);
+    if (build.attributes.usesNonExemptEncryption === null || build.attributes.usesNonExemptEncryption === undefined) {
+      const earlier = (await latestBuilds(app.id, 20)).find((b) => b.id !== build.id && b.encryption !== null && b.encryption !== undefined);
+      if (!earlier) throw new Error('Export compliance is not answered on any earlier build; answer it in App Store Connect');
+      await api('PATCH', `/builds/${build.id}`, {
+        data: { type: 'builds', id: build.id, attributes: { usesNonExemptEncryption: earlier.encryption } },
+      });
+      console.log(`Export compliance on build ${build.attributes.version}: same answer as build ${earlier.build} (uses non-exempt encryption: ${earlier.encryption})`);
+    }
+    const sub = (await api('POST', '/reviewSubmissions', {
+      data: {
+        type: 'reviewSubmissions',
+        attributes: { platform: PLATFORM },
+        relationships: { app: { data: { type: 'apps', id: app.id } } },
+      },
+    })).data;
+    await api('POST', '/reviewSubmissionItems', {
+      data: {
+        type: 'reviewSubmissionItems',
+        relationships: {
+          reviewSubmission: { data: { type: 'reviewSubmissions', id: sub.id } },
+          appStoreVersion: { data: { type: 'appStoreVersions', id: version.id } },
+        },
+      },
+    });
+    await api('PATCH', `/reviewSubmissions/${sub.id}`, {
+      data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } },
+    });
+    console.log(`Version ${version.attributes.versionString} (build ${build.attributes.version}) submitted for App Review (submission ${sub.id})`);
+    break;
+  }
   default:
-    console.error('Usage: node listing.mjs builds|push <bundle id> [metadata dir] [screenshots dir]');
+    console.error('Usage: node listing.mjs builds|status|push|submit <bundle id> [metadata dir] [screenshots dir]');
     process.exit(2);
 }

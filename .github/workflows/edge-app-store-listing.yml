@@ -3,7 +3,9 @@ name: App Store listing
 # Edge IT Vault (iOS): puts the App Store listing into App Store Connect through the API
 # (Scripts/edge/asc/listing.mjs): text and URLs from fastlane/metadata_edge, category, copyright,
 # App Review contact and notes, and the screenshots from the branch `edge-screenshots`. It also selects the
-# newest processed build and prints the builds' processing state. It NEVER submits for review.
+# newest processed build and prints the builds' processing state. If no version can be edited (the last one was
+# approved), it creates the next one from the newest build's version. It submits for App Review only when the
+# "submit" box is ticked, which needs Jeff's go for that release.
 # The demo account password and the App Privacy answers are entered by Jeff in App Store Connect.
 # Runs on Linux (cheap). On pull requests it only prints the review status and builds (read-only).
 on:
@@ -14,6 +16,10 @@ on:
         type: choice
         options: [iphone, safari]
         default: iphone
+      submit:
+        description: "Also send the version to App Review (needs Jeff's go for this release)"
+        type: boolean
+        default: false
   pull_request:
     paths:
       - Scripts/edge/asc/**
@@ -61,6 +67,10 @@ jobs:
           if [ "$ASC_PLATFORM" = MAC_OS ]; then SHOTS=fastlane/screenshots_edge_safari; fi
           ls -la "$SHOTS"
           node Scripts/edge/asc/listing.mjs push "$BUNDLE_ID" "$METADATA" "$SHOTS"
+
+      - name: Submit for App Review
+        if: github.event_name == 'workflow_dispatch' && inputs.submit
+        run: node Scripts/edge/asc/listing.mjs submit "$BUNDLE_ID"
 
       - name: Remove API key
         if: always()

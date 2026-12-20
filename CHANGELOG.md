@@ -5,6 +5,14 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.2.3 (2026-12-20), based on upstream v2026.11.0-bwpm
+
+- App Store listing workflow: when the last App Store version is already approved, it now creates the next version
+  from the newest processed build, and sets What's New from `fastlane/metadata_edge/en-US/release_notes.txt`.
+- New "submit" box on the App Store listing workflow (off by default): answers export compliance on the selected
+  build with the same answer as the previous build (only if not answered yet) and sends the version to App Review.
+  Tick it only after Jeff's go for that release. No change to the app itself.
+
 ## 0.2.2 (2026-12-20), based on upstream v2026.11.0-bwpm
 
 - CI: new "Unit tests" job in the Build workflow, run by hand only (Actions > Build > Run workflow), because
