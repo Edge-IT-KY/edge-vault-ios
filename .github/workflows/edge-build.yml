@@ -82,7 +82,7 @@ jobs:
     name: Unit tests
     runs-on: xcode-27
     # Build ~30-60 min plus the test plans on a standard runner (upstream uses a paid xlarge one).
-    timeout-minutes: 240
+    timeout-minutes: 300
     env:
       MINT_PATH: .mint/lib
       MINT_LINK_PATH: .mint/bin
@@ -124,7 +124,7 @@ jobs:
       # ViewInspector = SwiftUI view tests. Snapshot tests are disabled upstream.
       - name: Build for testing
         id: build-for-testing
-        timeout-minutes: 75
+        timeout-minutes: 100
         env:
           SIMULATOR_ID: ${{ steps.boot-simulator.outputs.simulator-id }}
         run: Scripts/edge/build-for-testing.sh
