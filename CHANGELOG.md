@@ -5,6 +5,18 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.2.2 (2026-12-20), based on upstream v2026.11.0-bwpm
+
+- CI: new "Unit tests" job in the Build workflow, run by hand only (Actions > Build > Run workflow), because
+  GitHub's free Mac runner runs out of memory building the test bundles. It runs the Password Manager tests on an iOS Simulator: the
+  Unit test plan (app, shared code, extensions) and then the ViewInspector plan (SwiftUI views), each stopped if it
+  hangs and reported as annotations on the pull request (failing tests, or where it stopped). The full Default plan
+  in one go took 1 h 45 min and twice hung or lost the runner. Shared-kit and networking tests (no Edge IT changes)
+  and the snapshot tests (disabled upstream) are not run.
+- Tests: upstream tests that still expected Bitwarden's US cloud as the default server now expect
+  vault.edgeitky.com (`EnvironmentServiceTests`, `RegionHelperTests`), and the sign-in screen test checks that the
+  hidden "Logging in on" region button is not shown. No change to the app itself.
+
 ## 0.2.1 (2026-12-20), based on upstream v2026.11.0-bwpm
 
 - App version (`MARKETING_VERSION`) raised from 2026.11.0 to 2026.11.1. App Store Connect closes a version's build

@@ -82,15 +82,14 @@ class LandingViewTests: BitwardenTestCase {
         XCTAssertEqual(processor.dispatchedActions.last, .emailChanged("text"))
     }
 
-    /// Tapping the region button dispatches the `.regionPressed` action.
+    /// Edge IT Vault: the server is preset to vault.edgeitky.com, so the region button is not shown.
     @MainActor
-    func test_regionButton_tap() throws {
-        let button = try subject.inspect().find(
-            button: "\(Localizations.loggingInOn): \(RegionType.unitedStates.baseURLDescription)",
+    func test_regionButton_notShown() throws {
+        XCTAssertThrowsError(
+            try subject.inspect().find(
+                button: "\(Localizations.loggingInOn): \(RegionType.unitedStates.baseURLDescription)",
+            ),
         )
-        try button.tap()
-        waitFor(processor.effects.last != nil)
-        XCTAssertEqual(processor.effects.last, .regionPressed)
     }
 
     /// Tapping the remember me toggle dispatches the `.rememberMeChanged` action.

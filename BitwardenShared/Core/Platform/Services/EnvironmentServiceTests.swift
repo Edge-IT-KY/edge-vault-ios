@@ -46,29 +46,29 @@ struct EnvironmentServiceTests { // swiftlint:disable:this type_body_length
         }
     }
 
-    /// `apiURL` and other URL properties return US default values before URLs are loaded.
+    /// `apiURL` and other URL properties return the Edge IT Vault server URLs before URLs are loaded.
     @Test
     func defaultUrls() {
-        #expect(subject.apiURL == URL(string: "https://api.bitwarden.com"))
-        #expect(subject.baseURL == URL(string: "https://vault.bitwarden.com"))
-        #expect(subject.changeEmailURL == URL(string: "https://vault.bitwarden.com/#/settings/account"))
-        #expect(subject.eventsURL == URL(string: "https://events.bitwarden.com"))
-        #expect(subject.iconsURL == URL(string: "https://icons.bitwarden.net"))
-        #expect(subject.identityURL == URL(string: "https://identity.bitwarden.com"))
-        #expect(subject.importItemsURL == URL(string: "https://vault.bitwarden.com/#/tools/import"))
+        #expect(subject.apiURL == URL(string: "https://vault.edgeitky.com/api"))
+        #expect(subject.baseURL == URL(string: "https://vault.edgeitky.com"))
+        #expect(subject.changeEmailURL == URL(string: "https://vault.edgeitky.com/#/settings/account"))
+        #expect(subject.eventsURL == URL(string: "https://vault.edgeitky.com/events"))
+        #expect(subject.iconsURL == URL(string: "https://vault.edgeitky.com/icons"))
+        #expect(subject.identityURL == URL(string: "https://vault.edgeitky.com/identity"))
+        #expect(subject.importItemsURL == URL(string: "https://vault.edgeitky.com/#/tools/import"))
         #expect(
             subject.proxyCookieRedirectConnectorURL
-                == URL(string: "https://vault.bitwarden.com/proxy-cookie-redirect-connector.html"),
+                == URL(string: "https://vault.edgeitky.com/proxy-cookie-redirect-connector.html"),
         )
-        #expect(subject.recoveryCodeURL == URL(string: "https://vault.bitwarden.com/#/recover-2fa"))
-        #expect(subject.region == .unitedStates)
-        #expect(subject.sendShareURL == URL(string: "https://send.bitwarden.com/#"))
-        #expect(subject.settingsURL == URL(string: "https://vault.bitwarden.com/#/settings"))
+        #expect(subject.recoveryCodeURL == URL(string: "https://vault.edgeitky.com/#/recover-2fa"))
+        #expect(subject.region == .selfHosted)
+        #expect(subject.sendShareURL == URL(string: "https://vault.edgeitky.com/#/send"))
+        #expect(subject.settingsURL == URL(string: "https://vault.edgeitky.com/#/settings"))
         #expect(
             subject.setUpTwoFactorURL
-                == URL(string: "https://vault.bitwarden.com/#/settings/security/two-factor"),
+                == URL(string: "https://vault.edgeitky.com/#/settings/security/two-factor"),
         )
-        #expect(subject.webVaultURL == URL(string: "https://vault.bitwarden.com"))
+        #expect(subject.webVaultURL == URL(string: "https://vault.edgeitky.com"))
     }
 
     /// `loadURLsForActiveAccount()` loads the URLs for the active account.
@@ -226,35 +226,35 @@ struct EnvironmentServiceTests { // swiftlint:disable:this type_body_length
         #expect(stateService.preAuthEnvironmentURLs == urls)
     }
 
-    /// `loadURLsForActiveAccount()` loads the default URLs if there's no active account
-    /// and no preauth URLs.
+    /// `loadURLsForActiveAccount()` loads the Edge IT Vault server URLs if there's no active
+    /// account and no preauth URLs.
     @Test
     func loadURLsForActiveAccount_noAccount() async {
         await subject.loadURLsForActiveAccount()
 
-        #expect(subject.apiURL == URL(string: "https://api.bitwarden.com"))
-        #expect(subject.baseURL == URL(string: "https://vault.bitwarden.com"))
-        #expect(subject.changeEmailURL == URL(string: "https://vault.bitwarden.com/#/settings/account"))
-        #expect(subject.eventsURL == URL(string: "https://events.bitwarden.com"))
-        #expect(subject.iconsURL == URL(string: "https://icons.bitwarden.net"))
-        #expect(subject.identityURL == URL(string: "https://identity.bitwarden.com"))
-        #expect(subject.importItemsURL == URL(string: "https://vault.bitwarden.com/#/tools/import"))
+        #expect(subject.apiURL == URL(string: "https://vault.edgeitky.com/api"))
+        #expect(subject.baseURL == URL(string: "https://vault.edgeitky.com"))
+        #expect(subject.changeEmailURL == URL(string: "https://vault.edgeitky.com/#/settings/account"))
+        #expect(subject.eventsURL == URL(string: "https://vault.edgeitky.com/events"))
+        #expect(subject.iconsURL == URL(string: "https://vault.edgeitky.com/icons"))
+        #expect(subject.identityURL == URL(string: "https://vault.edgeitky.com/identity"))
+        #expect(subject.importItemsURL == URL(string: "https://vault.edgeitky.com/#/tools/import"))
         #expect(
             subject.proxyCookieRedirectConnectorURL
-                == URL(string: "https://vault.bitwarden.com/proxy-cookie-redirect-connector.html"),
+                == URL(string: "https://vault.edgeitky.com/proxy-cookie-redirect-connector.html"),
         )
-        #expect(subject.recoveryCodeURL == URL(string: "https://vault.bitwarden.com/#/recover-2fa"))
-        #expect(subject.region == .unitedStates)
-        #expect(subject.sendShareURL == URL(string: "https://send.bitwarden.com/#"))
-        #expect(subject.settingsURL == URL(string: "https://vault.bitwarden.com/#/settings"))
+        #expect(subject.recoveryCodeURL == URL(string: "https://vault.edgeitky.com/#/recover-2fa"))
+        #expect(subject.region == .selfHosted)
+        #expect(subject.sendShareURL == URL(string: "https://vault.edgeitky.com/#/send"))
+        #expect(subject.settingsURL == URL(string: "https://vault.edgeitky.com/#/settings"))
         #expect(
             subject.setUpTwoFactorURL
-                == URL(string: "https://vault.bitwarden.com/#/settings/security/two-factor"),
+                == URL(string: "https://vault.edgeitky.com/#/settings/security/two-factor"),
         )
-        #expect(subject.webVaultURL == URL(string: "https://vault.bitwarden.com"))
-        #expect(stateService.preAuthEnvironmentURLs == .defaultUS)
+        #expect(subject.webVaultURL == URL(string: "https://vault.edgeitky.com"))
+        #expect(stateService.preAuthEnvironmentURLs == .edgeITVault)
 
-        #expect(errorReporter.region?.region == "US")
+        #expect(errorReporter.region?.region == "Self-Hosted")
         #expect(errorReporter.region?.isPreAuth == false)
     }
 

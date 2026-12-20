@@ -74,3 +74,80 @@ jobs:
           name: xcodebuild-log
           path: build/xcodebuild.log
           retention-days: 7
+
+  unit-tests:
+    # Runs the Password Manager tests on an iOS Simulator. Only when started by hand (Actions >
+    # Build > Run workflow): GitHub's free Mac runner runs out of memory building the test bundles
+    # (7 tries, 2026-12-20), so it can't gate pull requests. Jeff chose manual runs on 2026-12-20;
+    # switch runs-on to xcode-27-xlarge (paid) to make it reliable.
+    if: github.event_name == 'workflow_dispatch'
+    name: Unit tests
+    runs-on: xcode-27
+    # Build ~30-60 min plus the test plans on a standard runner (upstream uses a paid xlarge one).
+    timeout-minutes: 360
+    env:
+      MINT_PATH: .mint/lib
+      MINT_LINK_PATH: .mint/bin
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode
+        run: Scripts/edge/select-xcode.sh
+
+      - name: Cache Mint packages
+        id: mint-cache
+        uses: actions/cache@v5
+        with:
+          path: .mint
+          key: ${{ runner.os }}-mint-${{ hashFiles('Mintfile') }}
+
+      - name: Install tools
+        # coreutils gives gtimeout, which the boot-simulator action uses.
+        run: |
+          brew install mint coreutils
+          if [ "${{ steps.mint-cache.outputs.cache-hit }}" != "true" ]; then mint bootstrap; fi
+
+      - name: Generate Xcode projects
+        run: |
+          mint run xcodegen --spec project-bwk.yml
+          mint run xcodegen --spec project-pm.yml
+
+      - name: Boot Simulator
+        id: boot-simulator
+        uses: ./.github/actions/boot-simulator
+        with:
+          simulator-name: "iPhone 18 Pro"
+          simulator-version: "27.0"
+
+      # The full Default plan on one standard runner took 1 h 45 min and twice hung or lost the
+      # runner, so the plans run one after the other. Unit = app, shared code and extensions;
+      # ViewInspector = SwiftUI view tests. Snapshot tests are disabled upstream.
+      - name: Build for testing
+        id: build-for-testing
+        timeout-minutes: 150
+        env:
+          SIMULATOR_ID: ${{ steps.boot-simulator.outputs.simulator-id }}
+        run: Scripts/edge/build-for-testing.sh
+
+      - name: Run unit tests (Unit plan)
+        timeout-minutes: 100
+        env:
+          SIMULATOR_ID: ${{ steps.boot-simulator.outputs.simulator-id }}
+        run: Scripts/edge/run-unit-tests.sh Bitwarden-Unit 80
+
+      - name: Run view tests (ViewInspector plan)
+        if: steps.build-for-testing.outcome == 'success' && (success() || failure())
+        timeout-minutes: 70
+        env:
+          SIMULATOR_ID: ${{ steps.boot-simulator.outputs.simulator-id }}
+        run: Scripts/edge/run-unit-tests.sh Bitwarden-ViewInspector 60
+
+      - name: Upload test log
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: unit-test-log
+          path: build/xcodebuild-test-*.log
+          retention-days: 14

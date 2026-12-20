@@ -149,13 +149,13 @@ class RegionHelperTests: BitwardenTestCase {
         XCTAssertNil(alert.alertActions.first(where: { $0.title == "bitwarden-gov.com" }))
     }
 
-    /// `loadRegion()` with pre auth region as nil default to us
+    /// `loadRegion()` with pre auth region as nil defaults to the Edge IT Vault server.
     func test_loadRegion_nil() async throws {
         stateService.preAuthEnvironmentURLs = nil
         await subject.loadRegion()
         XCTAssertTrue(regionDelegate.setRegionCalled)
-        XCTAssertEqual(regionDelegate.setRegionType, .unitedStates)
-        XCTAssertEqual(regionDelegate.setRegionUrls, RegionType.unitedStates.defaultURLs)
+        XCTAssertEqual(regionDelegate.setRegionType, .selfHosted)
+        XCTAssertEqual(regionDelegate.setRegionUrls, .edgeITVault)
     }
 
     /// `loadRegion()` with pre auth region
