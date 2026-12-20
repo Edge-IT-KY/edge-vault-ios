@@ -11,8 +11,10 @@ public enum ExternalLinksConstants {
     public static let flightRecorderHelp = URL(string: "https://bitwarden.com/help/flight-recorder")!
 
     /// A link to Bitwarden's general help and feedback page.
-    public static let helpAndFeedback = URL(string: "https://bitwarden.com/help/")!
+    public static let helpAndFeedback = URL(string: "https://edgeitky.com/contact")! // Edge IT Vault
 
     /// A markdown link to Bitwarden's privacy policy.
-    public static let privacyPolicy = URL(string: "https://bitwarden.com/privacy/")!
+    public static let privacyPolicy = URL(
+        string: "https://github.com/Edge-IT-KY/edge-vault-extension/blob/main/PRIVACY-IOS.md",
+    )! // Edge IT Vault
 }

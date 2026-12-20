@@ -9,7 +9,7 @@ extension ExternalLinksConstants {
     // MARK: Properties
 
     /// A link to Bitwarden's organizations information webpage.
-    static let aboutOrganizations = URL(string: "https://bitwarden.com/help/about-organizations")!
+    static let aboutOrganizations = URL(string: "https://edgeitky.com/contact")! // Edge IT Vault
 
     /// A deep link to the Bitwarden app.
     static let appDeepLink = URL(string: "bitwarden://")!
@@ -50,7 +50,7 @@ extension ExternalLinksConstants {
     static let sendInfo = URL(string: "https://bitwarden.com/products/send/")!
 
     /// A markdown link to Bitwarden's terms of service.
-    static let termsOfService = URL(string: "https://bitwarden.com/terms/")!
+    static let termsOfService = URL(string: "https://edgeitky.com/contact")! // Edge IT Vault
 
     /// A link to Bitwarden's help page for My vault items migration. .
     static let transferOwnership = URL(string: "https://bitwarden.com/help/transfer-ownership/")!

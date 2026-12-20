@@ -17,6 +17,8 @@ open class BitwardenTestCase: BaseBitwardenTestCase {
         super.setUp()
         UI.animated = false
         UI.sizeCategory = .large
+        // Edge IT Vault: upstream tests check upstream behaviour; Edge IT tests turn this back on.
+        EdgeLockedSettings.isEnabled = false
     }
 
     /// Executes any logic that should be applied after each test runs.

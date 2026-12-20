@@ -1772,6 +1772,8 @@ actor DefaultStateService: StateService, ActiveAccountStateProvider, ConfigState
 
     func getClearClipboardValue(userId: String?) async throws -> ClearClipboardValue {
         let userId = try userId ?? getActiveAccountUserId()
+        // Edge IT Vault: copied values are always cleared after 1 minute.
+        if EdgeLockedSettings.isEnabled { return EdgeLockedSettings.clearClipboard }
         return appSettingsStore.clearClipboardValue(userId: userId)
     }
 
@@ -2731,6 +2733,8 @@ extension DefaultStateService: UserSessionStateService {
 
     func getVaultTimeout(userId: String?) async throws -> SessionTimeoutValue {
         let userId = try getAccount(userId: userId).profile.userId
+        // Edge IT Vault: the vault always locks after 15 minutes.
+        if EdgeLockedSettings.isEnabled { return EdgeLockedSettings.sessionTimeout }
         let userAuthKey = try? await keychainRepository.getUserAuthKeyValue(for: .neverLock(userId: userId))
         guard let rawValue = try? await userSessionKeychainRepository.getVaultTimeout(userId: userId)
         else {

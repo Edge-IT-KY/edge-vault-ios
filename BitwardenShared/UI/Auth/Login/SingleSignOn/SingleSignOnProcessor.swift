@@ -145,6 +145,7 @@ final class SingleSignOnProcessor: StateProcessor<SingleSignOnState, SingleSignO
             else {
                 // Default back to the last used org identifier if the API doesn't return one.
                 state.identifierText = services.stateService.rememberedOrgIdentifier ?? ""
+                await continueWithEdgeFallbackIdentifier()
                 return
             }
 
@@ -155,7 +156,19 @@ final class SingleSignOnProcessor: StateProcessor<SingleSignOnState, SingleSignO
             // Default back to the last used org identifier if the API doesn't return one.
             state.identifierText = services.stateService.rememberedOrgIdentifier ?? ""
             services.errorReporter.log(error: error)
+            await continueWithEdgeFallbackIdentifier()
         }
+    }
+
+    /// Edge IT Vault: the vault server accepts any organization identifier, so the user is never
+    /// asked for one. Uses the remembered identifier, or a fixed one, and opens the sign-in.
+    private func continueWithEdgeFallbackIdentifier() async {
+        guard EdgeLockedSettings.isEnabled else { return }
+        if state.identifierText.isEmpty {
+            state.identifierText = EdgeLockedSettings.fallbackOrgIdentifier
+        }
+        coordinator.hideLoadingOverlay()
+        await handleLoginTapped()
     }
 
     /// Remembers the org identifier for future logins and navigates to the specified route.
