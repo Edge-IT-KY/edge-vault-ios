@@ -81,8 +81,8 @@ jobs:
     # the pull request. Same steps as upstream's test workflow, without coverage upload.
     name: Unit tests
     runs-on: xcode-27
-    # The full suite takes about 1 h 45 min on a standard runner (upstream uses a paid xlarge one).
-    timeout-minutes: 180
+    # Build ~30-60 min plus the test plans on a standard runner (upstream uses a paid xlarge one).
+    timeout-minutes: 240
     env:
       MINT_PATH: .mint/lib
       MINT_LINK_PATH: .mint/bin
@@ -122,14 +122,21 @@ jobs:
       # The full Default plan on one standard runner took 1 h 45 min and twice hung or lost the
       # runner, so the plans run one after the other. Unit = app, shared code and extensions;
       # ViewInspector = SwiftUI view tests. Snapshot tests are disabled upstream.
+      - name: Build for testing
+        id: build-for-testing
+        timeout-minutes: 75
+        env:
+          SIMULATOR_ID: ${{ steps.boot-simulator.outputs.simulator-id }}
+        run: Scripts/edge/build-for-testing.sh
+
       - name: Run unit tests (Unit plan)
         timeout-minutes: 100
         env:
           SIMULATOR_ID: ${{ steps.boot-simulator.outputs.simulator-id }}
-        run: Scripts/edge/run-unit-tests.sh Bitwarden-Unit 90
+        run: Scripts/edge/run-unit-tests.sh Bitwarden-Unit 80
 
       - name: Run view tests (ViewInspector plan)
-        if: success() || failure()
+        if: steps.build-for-testing.outcome == 'success' && (success() || failure())
         timeout-minutes: 70
         env:
           SIMULATOR_ID: ${{ steps.boot-simulator.outputs.simulator-id }}

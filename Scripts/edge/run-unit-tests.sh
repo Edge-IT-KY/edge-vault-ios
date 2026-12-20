@@ -4,6 +4,7 @@
 # or the uploaded artifact can't be opened.
 #
 # Usage: Scripts/edge/run-unit-tests.sh <test plan> <timeout minutes>
+# Run after Scripts/edge/build-for-testing.sh (it only runs the already-built tests).
 # Needs SIMULATOR_ID (from the boot-simulator action) and gtimeout (brew coreutils).
 set -uo pipefail
 
@@ -15,7 +16,7 @@ mkdir -p build
 python3 Scripts/pyeetd/main.py & PYEETD_PID=$!
 # -collect-test-diagnostics never: on Xcode 27 / iOS 27 simulators xcodebuild otherwise hangs for
 # 10 minutes after the tests finish. gtimeout stops a hung run so the summary below still runs.
-gtimeout --kill-after=60 "${MINUTES}m" xcrun xcodebuild test \
+gtimeout --kill-after=60 "${MINUTES}m" xcrun xcodebuild test-without-building \
   -workspace Bitwarden.xcworkspace \
   -scheme Bitwarden \
   -testPlan "$PLAN" \
@@ -23,14 +24,17 @@ gtimeout --kill-after=60 "${MINUTES}m" xcrun xcodebuild test \
   -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
   -derivedDataPath build/DerivedData \
   -resultBundlePath "build/${PLAN}.xcresult" \
-  -skipPackagePluginValidation -skipMacroValidation \
   -test-timeouts-enabled yes \
   -maximum-test-execution-time-allowance 10 \
   -collect-test-diagnostics never \
-  CODE_SIGNING_ALLOWED=NO \
   > "$LOG" 2>&1
 STATUS=$?
 kill "$PYEETD_PID" 2>/dev/null || true
+
+echo "--- simulator state after the run:"
+xcrun simctl list devices booted || true
+echo "--- last 60 lines of the xcodebuild log:"
+tail -60 "$LOG" | cut -c1-400
 
 encode() { sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}'; }
 
