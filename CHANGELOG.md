@@ -9,7 +9,8 @@ compatibility; the App Store build number is major*10000 + minor*100 + patch of 
 
 - CI: the Build workflow now also runs the Password Manager unit tests on an iOS Simulator (new "Unit tests" job).
   Upstream tests that still expected Bitwarden's US cloud as the default server are updated to expect
-  vault.edgeitky.com (`EnvironmentServiceTests`, `RegionHelperTests`). No change to the app itself.
+  vault.edgeitky.com (`EnvironmentServiceTests`, `RegionHelperTests`), and the sign-in screen test now checks that the
+  hidden "Logging in on" region button is not shown. No change to the app itself.
   The job has 3 hours (the full suite takes about 1 h 45 min on a standard runner) and lists every failing test in one
   annotation on the pull request.
 
