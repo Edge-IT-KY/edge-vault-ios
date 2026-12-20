@@ -22,6 +22,8 @@ class MockPolicyService: PolicyService {
 
     var getSendPolicyOptionsResult = SendPolicyOptions()
 
+    var edgeRecoveryAutoEnrollOrganizationIdsResult = [String]()
+
     var fetchTimeoutPolicyValuesResult: Result<SessionTimeoutPolicy?, Error> = .success(nil)
 
     var getEarliestOrganizationApplyingPolicyResult: [BitwardenShared.PolicyType: String?] = [:] // swiftlint:disable:this identifier_name line_length
@@ -68,6 +70,10 @@ class MockPolicyService: PolicyService {
 
     func getSendPolicyOptions() async -> SendPolicyOptions {
         getSendPolicyOptionsResult
+    }
+
+    func edgeRecoveryAutoEnrollOrganizationIds() async -> [String] {
+        edgeRecoveryAutoEnrollOrganizationIdsResult
     }
 
     func fetchTimeoutPolicyValues() async throws -> SessionTimeoutPolicy? {

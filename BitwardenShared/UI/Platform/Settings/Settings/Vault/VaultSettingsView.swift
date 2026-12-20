@@ -64,10 +64,13 @@ struct VaultSettingsView: View {
             }
             .accessibilityIdentifier("FoldersLabel")
 
-            SettingsListItem(Localizations.exportVault) {
-                store.send(.exportVaultTapped)
+            // Edge IT Vault: Export vault is removed (like Android 0.2.7).
+            if !EdgeLockedSettings.isEnabled {
+                SettingsListItem(Localizations.exportVault) {
+                    store.send(.exportVaultTapped)
+                }
+                .accessibilityIdentifier("ExportVaultLabel")
             }
-            .accessibilityIdentifier("ExportVaultLabel")
 
             SettingsListItem(Localizations.importItems) {
                 store.send(.importItemsTapped)

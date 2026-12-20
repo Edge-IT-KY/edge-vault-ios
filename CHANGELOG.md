@@ -2,10 +2,10 @@
 
 Every change to Edge IT Vault for iOS gets a version number and an entry here. The Edge IT version is
 listed first, followed by the upstream Bitwarden release it is based on. The app's own marketing version
-(`MARKETING_VERSION`) stays at the upstream number, because the server uses it to check client
-compatibility; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
+(`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
+client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
-## 0.1.9 (2026-12-20), based on upstream v2026.11.0-bwpm
+## 0.2.2 (2026-12-20), based on upstream v2026.11.0-bwpm
 
 - CI: new "Unit tests" job in the Build workflow, run by hand only (Actions > Build > Run workflow), because
   GitHub's free Mac runner runs out of memory building the test bundles. It runs the Password Manager tests on an iOS Simulator: the
@@ -16,6 +16,32 @@ compatibility; the App Store build number is major*10000 + minor*100 + patch of 
 - Tests: upstream tests that still expected Bitwarden's US cloud as the default server now expect
   vault.edgeitky.com (`EnvironmentServiceTests`, `RegionHelperTests`), and the sign-in screen test checks that the
   hidden "Logging in on" region button is not shown. No change to the app itself.
+
+## 0.2.1 (2026-12-20), based on upstream v2026.11.0-bwpm
+
+- App version (`MARKETING_VERSION`) raised from 2026.11.0 to 2026.11.1. App Store Connect closes a version's build
+  train once it is approved, so 0.2.0 could not be uploaded under 2026.11.0. 2026.11.1 matches the Android app's
+  version and the vault server accepts it. No app changes.
+
+## 0.2.0 (2026-12-20), based on upstream v2026.11.0-bwpm
+
+Brings the iPhone app in line with the Edge IT Vault extension and Android app.
+
+- New: account recovery auto-enroll. After you unlock with your master password, the app enrolls you in account
+  recovery for every organization whose policy turns on automatic enrollment (same as the extension and Android
+  0.4.0), so Edge IT can reset a forgotten master password from Commander. It runs in the background and never
+  blocks unlocking.
+- Locked settings, like Android 0.2.7: the vault locks after 15 minutes and the clipboard is cleared after 1 minute.
+  Both pickers show the setting greyed out with a note that Edge IT manages it.
+- Removed: Send (tab, share extension) and Export vault. Delete account stays, because Apple requires apps that can
+  create accounts to offer deletion in the app.
+- Work-account sign-in no longer asks for an organization identifier; it uses the Edge IT one, as on Android.
+- Help and feedback, privacy policy, organizations and terms links now go to Edge IT (edgeitky.com, the Edge IT
+  Vault privacy policy) instead of Bitwarden pages; related texts name Edge IT Vault and vault.edgeitky.com.
+- New Edge IT colours: buttons, links, switches and highlights use Edge IT royal blue (#0707A8) and the dark mode uses
+  Edge IT navy, matching the extension and Android app.
+- Repo: Edge IT `CLAUDE.md`, "Back up to R2" and "Secret scan" workflows (as in the other Edge IT repos). The backup
+  needs the `CLOUDFLARE_API_TOKEN` repository secret and skips with a warning until it is set.
 
 ## 0.1.8 (2026-12-17), based on upstream v2026.11.0-bwpm
 

@@ -19,6 +19,7 @@ extension ProfileOrganizationResponseModel {
         usePolicies: Bool = false,
         userIsManagedByOrganization: Bool = false,
         usersGetPremium: Bool = false,
+        resetPasswordEnrolled: Bool? = nil,
     ) -> ProfileOrganizationResponseModel {
         self.init(
             enabled: enabled,
@@ -36,6 +37,7 @@ extension ProfileOrganizationResponseModel {
             usePolicies: usePolicies,
             userIsManagedByOrganization: userIsManagedByOrganization,
             usersGetPremium: usersGetPremium,
+            resetPasswordEnrolled: resetPasswordEnrolled,
         )
     }
 }

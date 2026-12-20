@@ -3809,4 +3809,56 @@ class AuthRepositoryTests: BitwardenTestCase { // swiftlint:disable:this type_bo
         XCTAssertEqual(client.requests[0].method, .post)
         XCTAssertEqual(client.requests[0].url.absoluteString, "https://example.com/api/accounts/verify-otp")
     }
+
+    // MARK: Edge IT Vault
+
+    /// `edgeEnrollInAccountRecovery(password:)` enrolls the user in account recovery for each
+    /// organization that needs it.
+    func test_edgeEnrollInAccountRecovery_enrolls() async throws {
+        client.results = [
+            .httpSuccess(testData: .organizationKeys),
+            .httpSuccess(testData: .emptyResponse),
+        ]
+        clientService.mockCrypto.enrollAdminPasswordResetReturnValue = "RESET_PASSWORD_KEY"
+        policyService.edgeRecoveryAutoEnrollOrganizationIdsResult = ["1234"]
+        stateService.activeAccount = .fixture()
+
+        await subject.edgeEnrollInAccountRecovery(password: "password")
+
+        XCTAssertEqual(authService.hashPasswordPassword, "password")
+        XCTAssertEqual(clientService.mockCrypto.enrollAdminPasswordResetReceivedPublicKey, "MIIBIjAN...2QIDAQAB")
+        XCTAssertEqual(client.requests.count, 2)
+        XCTAssertEqual(
+            client.requests[0].url.absoluteString,
+            "https://example.com/api/organizations/1234/public-key",
+        )
+        XCTAssertEqual(
+            client.requests[1].url.absoluteString,
+            "https://example.com/api/organizations/1234/users/1/reset-password-enrollment",
+        )
+        XCTAssertTrue(errorReporter.errors.isEmpty)
+    }
+
+    /// `edgeEnrollInAccountRecovery(password:)` sends nothing when no organization needs it.
+    func test_edgeEnrollInAccountRecovery_nothingToEnroll() async {
+        policyService.edgeRecoveryAutoEnrollOrganizationIdsResult = []
+        stateService.activeAccount = .fixture()
+
+        await subject.edgeEnrollInAccountRecovery(password: "password")
+
+        XCTAssertTrue(client.requests.isEmpty)
+        XCTAssertNil(authService.hashPasswordPassword)
+    }
+
+    /// `edgeEnrollInAccountRecovery(password:)` reports a failure without throwing.
+    func test_edgeEnrollInAccountRecovery_error() async {
+        client.results = [.httpFailure(BitwardenTestError.example)]
+        policyService.edgeRecoveryAutoEnrollOrganizationIdsResult = ["1234"]
+        stateService.activeAccount = .fixture()
+
+        await subject.edgeEnrollInAccountRecovery(password: "password")
+
+        XCTAssertEqual(client.requests.count, 1)
+        XCTAssertFalse(errorReporter.errors.isEmpty)
+    }
 } // swiftlint:disable:this file_length

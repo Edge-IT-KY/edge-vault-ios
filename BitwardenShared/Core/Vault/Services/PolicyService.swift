@@ -60,6 +60,16 @@ protocol PolicyService: AnyObject {
     ///
     func getSendPolicyOptions() async -> SendPolicyOptions
 
+    /// Edge IT Vault: the organizations whose account recovery policy enrolls members
+    /// automatically, where the active user is a confirmed member and isn't enrolled yet.
+    ///
+    /// Unlike `organizationsApplyingPolicyToUser`, owners and admins are included, as in the
+    /// Edge IT Vault extension and Android app.
+    ///
+    /// - Returns: The IDs of the organizations to enroll the user in.
+    ///
+    func edgeRecoveryAutoEnrollOrganizationIds() async -> [String]
+
     /// Gets the organizations IDs that are applying the policy to the active user.
     ///
     /// - Parameter policyType: The policy to check.
@@ -454,12 +464,52 @@ extension DefaultPolicyService {
         return [.card]
     }
 
+    func edgeRecoveryAutoEnrollOrganizationIds() async -> [String] {
+        guard let userId = try? await stateService.getActiveAccountId(),
+              let organizations = try? await organizationService.fetchAllOrganizations(userId: userId),
+              let policies = try? await policiesForUser(userId: userId)
+        else {
+            return []
+        }
+
+        let autoEnrollOrganizationIds = Set(
+            policies
+                .filter { policy in
+                    policy.type == .resetPassword
+                        && policy.enabled
+                        && policy[.autoEnrollEnabled]?.boolValue == true
+                }
+                .map(\.organizationId),
+        )
+
+        return organizations
+            .filter { organization in
+                autoEnrollOrganizationIds.contains(organization.id)
+                    && organization.enabled
+                    && organization.status == .confirmed
+                    && !organization.resetPasswordEnrolled
+            }
+            .map(\.id)
+    }
+
     func getEarliestOrganizationApplyingPolicy(_ policyType: PolicyType) async -> String? {
         let policies = await policiesApplyingToUser(policyType, filter: nil)
         return policies.policyWithEarliestRevisionDate?.organizationId
     }
 
     func getSendPolicyOptions() async -> SendPolicyOptions {
+        var options = await upstreamSendPolicyOptions()
+        // Edge IT Vault: Send is removed from every Edge IT Vault app (like Android 0.2.7). Treating
+        // it as turned off by policy hides the Send tab and blocks creating Sends everywhere,
+        // including the share extension.
+        if EdgeLockedSettings.isEnabled {
+            options.isSendDisabled = true
+        }
+        return options
+    }
+
+    /// The upstream Send policy options, before the Edge IT Vault override.
+    private func upstreamSendPolicyOptions() async -> SendPolicyOptions {
         guard await configService.getFeatureFlag(.sendControls) else {
             return await SendPolicyOptions(
                 enforcedAccessType: nil,

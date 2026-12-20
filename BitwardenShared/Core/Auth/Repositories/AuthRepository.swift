@@ -1149,6 +1149,15 @@ extension DefaultAuthRepository: AuthRepository {
         )
         try await stateService.setMasterPasswordHash(hashedPassword)
         await updateKdfToMinimumsIfNeeded(password: password)
+
+        // Edge IT Vault: enroll in account recovery in the background, like the extension and
+        // the Android app, so a forgotten master password can be reset from Commander.
+        if EdgeLockedSettings.isEnabled {
+            Task { [weak self] in
+                try? await self?.syncService.fetchSync(forceSync: false)
+                await self?.edgeEnrollInAccountRecovery(password: password)
+            }
+        }
     }
 
     func unlockVaultWithPIN(pin: String) async throws {
@@ -1488,6 +1497,52 @@ extension DefaultAuthRepository: AuthRepository {
             }
             // Return `nil` instead of throwing to avoid erroring out of the unlock process.
             return nil
+        }
+    }
+}
+
+// MARK: - Edge IT Vault
+
+extension DefaultAuthRepository {
+    /// Edge IT Vault: enrolls the active user in account recovery (admin password reset) for
+    /// every organization whose policy turns on automatic enrollment and where the user isn't
+    /// enrolled yet. Never throws: a failure is reported and the next unlock tries again.
+    ///
+    /// - Parameter password: The master password the user just unlocked the vault with.
+    ///
+    func edgeEnrollInAccountRecovery(password: String) async {
+        let organizationIds = await policyService.edgeRecoveryAutoEnrollOrganizationIds()
+        guard !organizationIds.isEmpty else { return }
+
+        do {
+            let userId = try await stateService.getActiveAccountId()
+            let masterPasswordHash = try await authService.hashPassword(
+                password: password,
+                purpose: .serverAuthorization,
+            )
+
+            for organizationId in organizationIds {
+                do {
+                    let organizationKeys = try await organizationAPIService.getOrganizationKeys(
+                        organizationId: organizationId,
+                    )
+                    let resetPasswordKey = try await clientService.crypto().enrollAdminPasswordReset(
+                        publicKey: organizationKeys.publicKey,
+                    )
+                    try await organizationUserAPIService.organizationUserResetPasswordEnrollment(
+                        organizationId: organizationId,
+                        requestModel: OrganizationUserResetPasswordEnrollmentRequestModel(
+                            masterPasswordHash: masterPasswordHash,
+                            resetPasswordKey: resetPasswordKey,
+                        ),
+                        userId: userId,
+                    )
+                } catch {
+                    errorReporter.log(error: error)
+                }
+            }
+        } catch {
+            errorReporter.log(error: error)
         }
     }
 }

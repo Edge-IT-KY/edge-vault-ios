@@ -1,0 +1,12 @@
+{
+  "account_id": "46437450e493a939a5a899d2e086cba4",
+  "repo": "Edge-IT-KY/edge-vault-ios",
+  "version_file": "project-pm.yml",
+  "version_regex": "EDGE_VERSION: ([0-9.]+)",
+  "app": {
+    "name": "edge-vault-ios",
+    "type": "iPhone and iPad app",
+    "description": "Edge IT Vault for iPhone and iPad (GPL-3.0 fork of the upstream open-source iOS app, for Vaultwarden)",
+    "url": "https://vault.edgeitky.com"
+  }
+}

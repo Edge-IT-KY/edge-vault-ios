@@ -50,6 +50,9 @@ public struct Organization: Equatable, Hashable, Sendable {
 
     /// Whether the profile organization's users get Premium.
     let usersGetPremium: Bool
+
+    /// Edge IT: whether the user is enrolled in the organization's account recovery.
+    var resetPasswordEnrolled = false
 }
 
 extension Organization {
@@ -70,6 +73,7 @@ extension Organization {
             usePolicies: responseModel.usePolicies,
             userIsManagedByOrganization: responseModel.userIsManagedByOrganization,
             usersGetPremium: responseModel.usersGetPremium,
+            resetPasswordEnrolled: responseModel.resetPasswordEnrolled ?? false,
         )
     }
 

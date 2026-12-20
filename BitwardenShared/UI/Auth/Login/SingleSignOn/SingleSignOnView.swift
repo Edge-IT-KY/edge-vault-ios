@@ -17,7 +17,11 @@ struct SingleSignOnView: View {
         VStack(spacing: 24) {
             instructionsText
 
-            identifierTextField
+            // Edge IT Vault: the organization identifier comes from the vault server (or a fixed
+            // one), so the field is hidden.
+            if !EdgeLockedSettings.isEnabled {
+                identifierTextField
+            }
         }
         .padding(.top, 12)
         .scrollView()
@@ -56,7 +60,7 @@ struct SingleSignOnView: View {
 
     /// The instructions text.
     private var instructionsText: some View {
-        Text(Localizations.logInSsoSummary)
+        Text(EdgeLockedSettings.isEnabled ? EdgeLockedSettings.singleSignOnNote : Localizations.logInSsoSummary)
             .styleGuide(.body)
             .foregroundStyle(SharedAsset.Colors.textPrimary.swiftUIColor)
             .multilineTextAlignment(.center)
