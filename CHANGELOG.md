@@ -7,12 +7,14 @@ compatibility; the App Store build number is major*10000 + minor*100 + patch of 
 
 ## 0.1.9 (2026-12-20), based on upstream v2026.11.0-bwpm
 
-- CI: the Build workflow now also runs the Password Manager unit tests on an iOS Simulator (new "Unit tests" job).
-  Upstream tests that still expected Bitwarden's US cloud as the default server are updated to expect
-  vault.edgeitky.com (`EnvironmentServiceTests`, `RegionHelperTests`), and the sign-in screen test now checks that the
+- CI: the Build workflow now also runs the Password Manager tests on an iOS Simulator (new "Unit tests" job): the
+  Unit test plan (app, shared code, extensions) and then the ViewInspector plan (SwiftUI views), each stopped if it
+  hangs and reported as annotations on the pull request (failing tests, or where it stopped). The full Default plan
+  in one go took 1 h 45 min and twice hung or lost the runner. Shared-kit and networking tests (no Edge IT changes)
+  and the snapshot tests (disabled upstream) are not run.
+- Tests: upstream tests that still expected Bitwarden's US cloud as the default server now expect
+  vault.edgeitky.com (`EnvironmentServiceTests`, `RegionHelperTests`), and the sign-in screen test checks that the
   hidden "Logging in on" region button is not shown. No change to the app itself.
-  The job has 3 hours (the full suite takes about 1 h 45 min on a standard runner) and lists every failing test in one
-  annotation on the pull request; if the run hangs, it stops after 125 minutes and shows the last tests that ran.
 
 ## 0.1.8 (2026-12-17), based on upstream v2026.11.0-bwpm
 

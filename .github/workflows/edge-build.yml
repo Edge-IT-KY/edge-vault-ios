@@ -119,51 +119,26 @@ jobs:
           simulator-name: "iPhone 18 Pro"
           simulator-version: "27.0"
 
-      - name: Run unit tests
-        timeout-minutes: 150
+      # The full Default plan on one standard runner took 1 h 45 min and twice hung or lost the
+      # runner, so the plans run one after the other. Unit = app, shared code and extensions;
+      # ViewInspector = SwiftUI view tests. Snapshot tests are disabled upstream.
+      - name: Run unit tests (Unit plan)
+        timeout-minutes: 100
         env:
           SIMULATOR_ID: ${{ steps.boot-simulator.outputs.simulator-id }}
-        run: |
-          set -o pipefail
-          mkdir -p build
-          python3 Scripts/pyeetd/main.py & PYEETD_PID=$!
-          # -collect-test-diagnostics never: on Xcode 27 / iOS 27 simulators xcodebuild otherwise
-          # hangs for 10 minutes after the tests finish.
-          # gtimeout (coreutils) stops a hung run before the step limit, so the summary below still runs.
-          gtimeout --kill-after=60 125m xcrun xcodebuild test \
-            -workspace Bitwarden.xcworkspace \
-            -scheme Bitwarden \
-            -configuration Debug \
-            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
-            -derivedDataPath build/DerivedData \
-            -resultBundlePath build/bwpm-tests.xcresult \
-            -skipPackagePluginValidation -skipMacroValidation \
-            -test-timeouts-enabled yes \
-            -maximum-test-execution-time-allowance 10 \
-            -collect-test-diagnostics never \
-            CODE_SIGNING_ALLOWED=NO \
-            > build/xcodebuild-test.log 2>&1 && STATUS=0 || STATUS=$?
-          kill "$PYEETD_PID" || true
-          grep -E "error:|✘|failed \(|\*\* TEST|Executed [0-9]+ tests" build/xcodebuild-test.log | grep -v "warning:" | tail -300 || true
-          # One annotation with every failing test, so the list can be read from the pull request
-          # (and through the API) even when the job log or artifact can't be opened.
-          FAILURES=$(grep -E ": error: -\[|✘" build/xcodebuild-test.log | sed -E 's#^[^ ]*/([^/ ]+\.swift:)#\1#' | cut -c1-400 | sort -u | head -150 || true)
-          if [ -n "$FAILURES" ]; then
-            COUNT=$(printf '%s\n' "$FAILURES" | wc -l | tr -d ' ')
-            ENCODED=$(printf '%s' "$FAILURES" | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
-            echo "::error title=${COUNT} failing test lines::${ENCODED}"
-          fi
-          if [ "$STATUS" = 124 ] || [ "$STATUS" = 137 ]; then
-            # Timed out: show where the run was, so a hung test can be found.
-            TAIL=$(grep -E "Test (Case|Suite)|started|passed|failed" build/xcodebuild-test.log | tail -25 | cut -c1-300 | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
-            echo "::error title=Unit tests timed out after 125 min, last lines::${TAIL}"
-          fi
-          exit $STATUS
+        run: Scripts/edge/run-unit-tests.sh Bitwarden-Unit 90
+
+      - name: Run view tests (ViewInspector plan)
+        if: success() || failure()
+        timeout-minutes: 70
+        env:
+          SIMULATOR_ID: ${{ steps.boot-simulator.outputs.simulator-id }}
+        run: Scripts/edge/run-unit-tests.sh Bitwarden-ViewInspector 60
 
       - name: Upload test log
         if: always()
         uses: actions/upload-artifact@v5
         with:
           name: unit-test-log
-          path: build/xcodebuild-test.log
+          path: build/xcodebuild-test-*.log
           retention-days: 14
