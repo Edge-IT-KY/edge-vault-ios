@@ -101,8 +101,9 @@ jobs:
           key: ${{ runner.os }}-mint-${{ hashFiles('Mintfile') }}
 
       - name: Install tools
+        # coreutils gives gtimeout, which the boot-simulator action uses.
         run: |
-          brew install mint
+          brew install mint coreutils
           if [ "${{ steps.mint-cache.outputs.cache-hit }}" != "true" ]; then mint bootstrap; fi
 
       - name: Generate Xcode projects
