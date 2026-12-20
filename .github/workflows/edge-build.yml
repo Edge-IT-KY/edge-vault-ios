@@ -74,3 +74,79 @@ jobs:
           name: xcodebuild-log
           path: build/xcodebuild.log
           retention-days: 7
+
+  unit-tests:
+    # Runs the Password Manager unit tests (the Bitwarden scheme's test plan) on an iOS Simulator,
+    # so a change that breaks upstream behaviour we rely on, or a test we forgot to update, fails
+    # the pull request. Same steps as upstream's test workflow, without coverage upload.
+    name: Unit tests
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env:
+      MINT_PATH: .mint/lib
+      MINT_LINK_PATH: .mint/bin
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode
+        run: Scripts/edge/select-xcode.sh
+
+      - name: Cache Mint packages
+        id: mint-cache
+        uses: actions/cache@v5
+        with:
+          path: .mint
+          key: ${{ runner.os }}-mint-${{ hashFiles('Mintfile') }}
+
+      - name: Install tools
+        run: |
+          brew install mint
+          if [ "${{ steps.mint-cache.outputs.cache-hit }}" != "true" ]; then mint bootstrap; fi
+
+      - name: Generate Xcode projects
+        run: |
+          mint run xcodegen --spec project-bwk.yml
+          mint run xcodegen --spec project-pm.yml
+
+      - name: Boot Simulator
+        id: boot-simulator
+        uses: ./.github/actions/boot-simulator
+        with:
+          simulator-name: "iPhone 18 Pro"
+          simulator-version: "27.0"
+
+      - name: Run unit tests
+        env:
+          SIMULATOR_ID: ${{ steps.boot-simulator.outputs.simulator-id }}
+        run: |
+          set -o pipefail
+          mkdir -p build
+          python3 Scripts/pyeetd/main.py & PYEETD_PID=$!
+          # -collect-test-diagnostics never: on Xcode 27 / iOS 27 simulators xcodebuild otherwise
+          # hangs for 10 minutes after the tests finish.
+          xcrun xcodebuild test \
+            -workspace Bitwarden.xcworkspace \
+            -scheme Bitwarden \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -derivedDataPath build/DerivedData \
+            -resultBundlePath build/bwpm-tests.xcresult \
+            -skipPackagePluginValidation -skipMacroValidation \
+            -test-timeouts-enabled yes \
+            -maximum-test-execution-time-allowance 10 \
+            -collect-test-diagnostics never \
+            CODE_SIGNING_ALLOWED=NO \
+            > build/xcodebuild-test.log 2>&1 && STATUS=0 || STATUS=$?
+          kill "$PYEETD_PID" || true
+          grep -E "error:|✘|failed \(|\*\* TEST|Executed [0-9]+ tests" build/xcodebuild-test.log | grep -v "warning:" | tail -300 || true
+          exit $STATUS
+
+      - name: Upload test log
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: unit-test-log
+          path: build/xcodebuild-test.log
+          retention-days: 14

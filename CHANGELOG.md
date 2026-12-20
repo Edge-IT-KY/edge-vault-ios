@@ -5,6 +5,12 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at the upstream number, because the server uses it to check client
 compatibility; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.1.9 (2026-12-20), based on upstream v2026.11.0-bwpm
+
+- CI: the Build workflow now also runs the Password Manager unit tests on an iOS Simulator (new "Unit tests" job).
+  Upstream tests that still expected Bitwarden's US cloud as the default server are updated to expect
+  vault.edgeitky.com (`EnvironmentServiceTests`, `RegionHelperTests`). No change to the app itself.
+
 ## 0.1.8 (2026-12-17), based on upstream v2026.11.0-bwpm
 
 - "App Store listing" workflow gets an `app` input: `safari` pushes the Mac App Store listing of Edge IT Vault for
