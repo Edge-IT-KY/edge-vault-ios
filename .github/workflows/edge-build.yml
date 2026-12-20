@@ -81,7 +81,8 @@ jobs:
     # the pull request. Same steps as upstream's test workflow, without coverage upload.
     name: Unit tests
     runs-on: xcode-27
-    timeout-minutes: 120
+    # The full suite takes about 1 h 45 min on a standard runner (upstream uses a paid xlarge one).
+    timeout-minutes: 180
     env:
       MINT_PATH: .mint/lib
       MINT_LINK_PATH: .mint/bin
@@ -119,6 +120,7 @@ jobs:
           simulator-version: "27.0"
 
       - name: Run unit tests
+        timeout-minutes: 150
         env:
           SIMULATOR_ID: ${{ steps.boot-simulator.outputs.simulator-id }}
         run: |
@@ -142,6 +144,14 @@ jobs:
             > build/xcodebuild-test.log 2>&1 && STATUS=0 || STATUS=$?
           kill "$PYEETD_PID" || true
           grep -E "error:|✘|failed \(|\*\* TEST|Executed [0-9]+ tests" build/xcodebuild-test.log | grep -v "warning:" | tail -300 || true
+          # One annotation with every failing test, so the list can be read from the pull request
+          # (and through the API) even when the job log or artifact can't be opened.
+          FAILURES=$(grep -E ": error: -\[|✘" build/xcodebuild-test.log | sed -E 's#^[^ ]*/([^/ ]+\.swift:)#\1#' | cut -c1-400 | sort -u | head -150 || true)
+          if [ -n "$FAILURES" ]; then
+            COUNT=$(printf '%s\n' "$FAILURES" | wc -l | tr -d ' ')
+            ENCODED=$(printf '%s' "$FAILURES" | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=${COUNT} failing test lines::${ENCODED}"
+          fi
           exit $STATUS
 
       - name: Upload test log

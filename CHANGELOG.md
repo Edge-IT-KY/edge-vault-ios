@@ -10,6 +10,8 @@ compatibility; the App Store build number is major*10000 + minor*100 + patch of 
 - CI: the Build workflow now also runs the Password Manager unit tests on an iOS Simulator (new "Unit tests" job).
   Upstream tests that still expected Bitwarden's US cloud as the default server are updated to expect
   vault.edgeitky.com (`EnvironmentServiceTests`, `RegionHelperTests`). No change to the app itself.
+  The job has 3 hours (the full suite takes about 1 h 45 min on a standard runner) and lists every failing test in one
+  annotation on the pull request.
 
 ## 0.1.8 (2026-12-17), based on upstream v2026.11.0-bwpm
 
