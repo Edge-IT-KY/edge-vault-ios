@@ -54,6 +54,10 @@ struct ProfileOrganizationResponseModel: Codable, Equatable {
 
     /// Whether the profile organization's users get Premium.
     let usersGetPremium: Bool
+
+    /// Edge IT: whether the user is enrolled in the organization's account recovery
+    /// (admin password reset). `nil` when the server doesn't send it.
+    var resetPasswordEnrolled: Bool?
 }
 
 extension ProfileOrganizationResponseModel {

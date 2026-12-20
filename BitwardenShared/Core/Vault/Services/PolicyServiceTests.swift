@@ -623,6 +623,17 @@ class PolicyServiceTests: BitwardenTestCase { // swiftlint:disable:this type_bod
         XCTAssertNil(options.enforcedAccessType)
     }
 
+    /// Edge IT Vault: `getSendPolicyOptions()` always reports Send as disabled.
+    func test_getSendPolicyOptions_edgeLocked() async {
+        EdgeLockedSettings.isEnabled = true
+        stateService.activeAccount = .fixture()
+        organizationService.fetchAllOrganizationsUserIdResult = .success([.fixture()])
+        policyDataStore.fetchPoliciesResult = .success([])
+
+        let options = await subject.getSendPolicyOptions()
+        XCTAssertTrue(options.isSendDisabled)
+    }
+
     /// When the Send Controls feature flag is disabled, `getSendPolicyOptions()` enforces no access
     /// type even when a `sendControls` policy sets `whoCanAccess`.
     func test_getSendPolicyOptions_enforcedAccessType_flagOff() async {
@@ -1438,5 +1449,49 @@ class PolicyServiceTests: BitwardenTestCase { // swiftlint:disable:this type_bod
         XCTAssertTrue(options.isSendDisabled)
         XCTAssertTrue(options.isHideEmailDisabled)
         XCTAssertEqual(options.enforcedAccessType, .specificPeople)
+    }
+
+    // MARK: Edge IT Vault
+
+    /// `edgeRecoveryAutoEnrollOrganizationIds()` returns the organizations whose account recovery
+    /// policy enrolls automatically, where the user is confirmed and not enrolled yet. Admins are
+    /// included.
+    func test_edgeRecoveryAutoEnrollOrganizationIds() async {
+        stateService.activeAccount = .fixture()
+        organizationService.fetchAllOrganizationsUserIdResult = .success([
+            .fixture(id: "enroll", type: .admin),
+            .fixture(id: "enrolled", resetPasswordEnrolled: true),
+            .fixture(id: "invited", status: .accepted),
+            .fixture(id: "noAutoEnroll"),
+            .fixture(id: "disabledPolicy"),
+            .fixture(id: "noPolicy"),
+        ])
+        let autoEnroll: [String: AnyCodable] = [PolicyOptionType.autoEnrollEnabled.rawValue: .bool(true)]
+        policyDataStore.fetchPoliciesResult = .success([
+            .fixture(data: autoEnroll, id: "1", organizationId: "enroll", type: .resetPassword),
+            .fixture(data: autoEnroll, id: "2", organizationId: "enrolled", type: .resetPassword),
+            .fixture(data: autoEnroll, id: "3", organizationId: "invited", type: .resetPassword),
+            .fixture(
+                data: [PolicyOptionType.autoEnrollEnabled.rawValue: .bool(false)],
+                id: "4",
+                organizationId: "noAutoEnroll",
+                type: .resetPassword,
+            ),
+            .fixture(data: autoEnroll, enabled: false, id: "5", organizationId: "disabledPolicy", type: .resetPassword),
+            .fixture(data: autoEnroll, id: "6", organizationId: "noPolicy", type: .twoFactorAuthentication),
+        ])
+
+        let organizationIds = await subject.edgeRecoveryAutoEnrollOrganizationIds()
+
+        XCTAssertEqual(organizationIds, ["enroll"])
+    }
+
+    /// `edgeRecoveryAutoEnrollOrganizationIds()` returns nothing without an active account.
+    func test_edgeRecoveryAutoEnrollOrganizationIds_noAccount() async {
+        stateService.activeAccount = nil
+
+        let organizationIds = await subject.edgeRecoveryAutoEnrollOrganizationIds()
+
+        XCTAssertEqual(organizationIds, [])
     }
 } // swiftlint:disable:this file_length

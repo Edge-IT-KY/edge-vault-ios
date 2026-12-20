@@ -79,6 +79,12 @@ enum PolicyOptionType: String {
     /// A policy option for whether to require uppercase characters.
     case requireUpper
 
+    // MARK: Account Recovery Options
+
+    /// Edge IT: a policy option for whether the account recovery policy enrolls members
+    /// automatically.
+    case autoEnrollEnabled
+
     // MARK: Send Controls Options
 
     /// A policy option for the domains that recipient emails must match when the enforced access

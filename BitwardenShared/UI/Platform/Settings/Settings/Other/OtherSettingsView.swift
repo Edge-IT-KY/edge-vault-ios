@@ -89,7 +89,9 @@ struct OtherSettingsView: View {
     private var clearClipboard: some View {
         BitwardenMenuField(
             title: Localizations.clearClipboard,
-            footer: Localizations.clearClipboardDescription,
+            footer: EdgeLockedSettings.isEnabled
+                ? EdgeLockedSettings.clearClipboardNote
+                : Localizations.clearClipboardDescription,
             accessibilityIdentifier: "ClearClipboardChooser",
             options: ClearClipboardValue.allCases,
             selection: store.binding(
@@ -97,6 +99,7 @@ struct OtherSettingsView: View {
                 send: OtherSettingsAction.clearClipboardValueChanged,
             ),
         )
+        .disabled(EdgeLockedSettings.isEnabled)
     }
 
     /// The connect to watch toggle.

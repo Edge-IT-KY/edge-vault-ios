@@ -793,6 +793,15 @@ class StateServiceTests: BitwardenTestCase { // swiftlint:disable:this type_body
         XCTAssertEqual(value, .twoMinutes)
     }
 
+    /// Edge IT Vault: `getClearClipboardValue()` returns the Edge IT value whatever the user picked.
+    func test_getClearClipboardValue_edgeLocked() async throws {
+        EdgeLockedSettings.isEnabled = true
+        await subject.addAccount(.fixture())
+        appSettingsStore.clearClipboardValues["1"] = .twoMinutes
+        let value = try await subject.getClearClipboardValue()
+        XCTAssertEqual(value, .oneMinute)
+    }
+
     /// `getCollapsedVaultListSectionIds()` returns the collapsed vault list section IDs for the
     /// active account.
     func test_getCollapsedVaultListSectionIds() async throws {

@@ -1,0 +1,45 @@
+# Second copy of the source in the Edge IT R2 bucket "edge-code-backups" (GitHub is the main copy).
+# Runs on every push to main and by hand: Actions > Back up to R2 > Run workflow.
+# Needs the repository secret CLOUDFLARE_API_TOKEN (Workers R2 Storage write); warns and skips without it.
+name: Back up to R2
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: r2-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check for the Cloudflare token
+        id: token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::No CLOUDFLARE_API_TOKEN secret in this repository: skipping the R2 backup."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install Wrangler
+        if: steps.token.outputs.ok == 'true'
+        run: npm install --no-save --no-audit --no-fund --ignore-scripts wrangler@4
+      - name: Back up source
+        if: steps.token.outputs.ok == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER: node_modules/.bin/wrangler
+        run: node tools/backup-r2.mjs

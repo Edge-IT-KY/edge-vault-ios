@@ -18,6 +18,7 @@ extension Organization {
         usePolicies: Bool = true,
         userIsManagedByOrganization: Bool = false,
         usersGetPremium: Bool = false,
+        resetPasswordEnrolled: Bool = false,
     ) -> Organization {
         Organization(
             enabled: enabled,
@@ -34,6 +35,7 @@ extension Organization {
             usePolicies: usePolicies,
             userIsManagedByOrganization: userIsManagedByOrganization,
             usersGetPremium: usersGetPremium,
+            resetPasswordEnrolled: resetPasswordEnrolled,
         )
     }
 }

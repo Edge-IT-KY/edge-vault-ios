@@ -160,7 +160,9 @@ struct AccountSecurityView: View {
             ContentBlock(dividerLeadingPadding: 16) {
                 BitwardenMenuField(
                     title: Localizations.sessionTimeout,
-                    footer: store.state.policyTimeoutMessage,
+                    footer: EdgeLockedSettings.isEnabled
+                        ? EdgeLockedSettings.sessionTimeoutNote
+                        : store.state.policyTimeoutMessage,
                     accessibilityIdentifier: "VaultTimeoutChooser",
                     options: store.state.availableTimeoutOptions,
                     selection: store.binding(
@@ -168,9 +170,9 @@ struct AccountSecurityView: View {
                         send: AccountSecurityAction.sessionTimeoutValueChanged,
                     ),
                 )
-                .disabled(store.state.isSessionTimeoutPickerDisabled)
+                .disabled(store.state.isSessionTimeoutPickerDisabled || EdgeLockedSettings.isEnabled)
 
-                if store.state.isShowingCustomTimeout {
+                if store.state.isShowingCustomTimeout, !EdgeLockedSettings.isEnabled {
                     SettingsPickerField(
                         title: "",
                         footer: store.state.policyTimeoutCustomMessage,
