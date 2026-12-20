@@ -12,7 +12,7 @@ compatibility; the App Store build number is major*10000 + minor*100 + patch of 
   vault.edgeitky.com (`EnvironmentServiceTests`, `RegionHelperTests`), and the sign-in screen test now checks that the
   hidden "Logging in on" region button is not shown. No change to the app itself.
   The job has 3 hours (the full suite takes about 1 h 45 min on a standard runner) and lists every failing test in one
-  annotation on the pull request.
+  annotation on the pull request; if the run hangs, it stops after 125 minutes and shows the last tests that ran.
 
 ## 0.1.8 (2026-12-17), based on upstream v2026.11.0-bwpm
 

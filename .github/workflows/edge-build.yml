@@ -129,7 +129,8 @@ jobs:
           python3 Scripts/pyeetd/main.py & PYEETD_PID=$!
           # -collect-test-diagnostics never: on Xcode 27 / iOS 27 simulators xcodebuild otherwise
           # hangs for 10 minutes after the tests finish.
-          xcrun xcodebuild test \
+          # gtimeout (coreutils) stops a hung run before the step limit, so the summary below still runs.
+          gtimeout --kill-after=60 125m xcrun xcodebuild test \
             -workspace Bitwarden.xcworkspace \
             -scheme Bitwarden \
             -configuration Debug \
@@ -151,6 +152,11 @@ jobs:
             COUNT=$(printf '%s\n' "$FAILURES" | wc -l | tr -d ' ')
             ENCODED=$(printf '%s' "$FAILURES" | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
             echo "::error title=${COUNT} failing test lines::${ENCODED}"
+          fi
+          if [ "$STATUS" = 124 ] || [ "$STATUS" = 137 ]; then
+            # Timed out: show where the run was, so a hung test can be found.
+            TAIL=$(grep -E "Test (Case|Suite)|started|passed|failed" build/xcodebuild-test.log | tail -25 | cut -c1-300 | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Unit tests timed out after 125 min, last lines::${TAIL}"
           fi
           exit $STATUS
 
