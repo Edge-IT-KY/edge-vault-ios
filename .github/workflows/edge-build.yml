@@ -76,9 +76,11 @@ jobs:
           retention-days: 7
 
   unit-tests:
-    # Runs the Password Manager unit tests (the Bitwarden scheme's test plan) on an iOS Simulator,
-    # so a change that breaks upstream behaviour we rely on, or a test we forgot to update, fails
-    # the pull request. Same steps as upstream's test workflow, without coverage upload.
+    # Runs the Password Manager tests on an iOS Simulator. Only when started by hand (Actions >
+    # Build > Run workflow): GitHub's free Mac runner runs out of memory building the test bundles
+    # (7 tries, 2026-12-20), so it can't gate pull requests. Jeff chose manual runs on 2026-12-20;
+    # switch runs-on to xcode-27-xlarge (paid) to make it reliable.
+    if: github.event_name == 'workflow_dispatch'
     name: Unit tests
     runs-on: xcode-27
     # Build ~30-60 min plus the test plans on a standard runner (upstream uses a paid xlarge one).

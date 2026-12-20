@@ -7,7 +7,8 @@ compatibility; the App Store build number is major*10000 + minor*100 + patch of 
 
 ## 0.1.9 (2026-12-20), based on upstream v2026.11.0-bwpm
 
-- CI: the Build workflow now also runs the Password Manager tests on an iOS Simulator (new "Unit tests" job): the
+- CI: new "Unit tests" job in the Build workflow, run by hand only (Actions > Build > Run workflow), because
+  GitHub's free Mac runner runs out of memory building the test bundles. It runs the Password Manager tests on an iOS Simulator: the
   Unit test plan (app, shared code, extensions) and then the ViewInspector plan (SwiftUI views), each stopped if it
   hangs and reported as annotations on the pull request (failing tests, or where it stopped). The full Default plan
   in one go took 1 h 45 min and twice hung or lost the runner. Shared-kit and networking tests (no Edge IT changes)
