@@ -1,0 +1,4 @@
+- New Edge IT look and colors.
+- Automatic enrollment in account recovery, so Edge IT can help if you forget your master password.
+- Settings managed by Edge IT: the vault locks after 15 minutes and copied passwords clear after 1 minute.
+- Fixes and updates.
