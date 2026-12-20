@@ -2,8 +2,14 @@
 
 Every change to Edge IT Vault for iOS gets a version number and an entry here. The Edge IT version is
 listed first, followed by the upstream Bitwarden release it is based on. The app's own marketing version
-(`MARKETING_VERSION`) stays at the upstream number, because the server uses it to check client
-compatibility; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
+(`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
+client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
+
+## 0.2.1 (2026-12-20), based on upstream v2026.11.0-bwpm
+
+- App version (`MARKETING_VERSION`) raised from 2026.11.0 to 2026.11.1. App Store Connect closes a version's build
+  train once it is approved, so 0.2.0 could not be uploaded under 2026.11.0. 2026.11.1 matches the Android app's
+  version and the vault server accepts it. No app changes.
 
 ## 0.2.0 (2026-12-20), based on upstream v2026.11.0-bwpm
 
