@@ -330,22 +330,31 @@ switch (cmd) {
       });
       console.log(`Export compliance on build ${build.attributes.version}: same answer as build ${earlier.build} (uses non-exempt encryption: ${earlier.encryption})`);
     }
-    const sub = (await api('POST', '/reviewSubmissions', {
+    // After a rejection (or an Invalid Binary) App Store Connect keeps the old submission open as UNRESOLVED_ISSUES
+    // and refuses a second one: resubmit that one instead of creating a new submission.
+    const open = (await all(`/reviewSubmissions?filter[app]=${app.id}&filter[platform]=${PLATFORM}&limit=50`))
+      .find((s) => ['READY_FOR_REVIEW', 'UNRESOLVED_ISSUES'].includes(s.attributes.state));
+    const sub = open || (await api('POST', '/reviewSubmissions', {
       data: {
         type: 'reviewSubmissions',
         attributes: { platform: PLATFORM },
         relationships: { app: { data: { type: 'apps', id: app.id } } },
       },
     })).data;
-    await api('POST', '/reviewSubmissionItems', {
-      data: {
-        type: 'reviewSubmissionItems',
-        relationships: {
-          reviewSubmission: { data: { type: 'reviewSubmissions', id: sub.id } },
-          appStoreVersion: { data: { type: 'appStoreVersions', id: version.id } },
+    if (open) console.log(`Reusing open submission ${open.id} (${open.attributes.state})`);
+    const items = open ? await all(`/reviewSubmissions/${sub.id}/items?include=appStoreVersion&limit=50`) : [];
+    const hasVersion = items.some((i) => i.relationships?.appStoreVersion?.data?.id === version.id);
+    if (!hasVersion) {
+      await api('POST', '/reviewSubmissionItems', {
+        data: {
+          type: 'reviewSubmissionItems',
+          relationships: {
+            reviewSubmission: { data: { type: 'reviewSubmissions', id: sub.id } },
+            appStoreVersion: { data: { type: 'appStoreVersions', id: version.id } },
+          },
         },
-      },
-    });
+      });
+    }
     await api('PATCH', `/reviewSubmissions/${sub.id}`, {
       data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } },
     });
