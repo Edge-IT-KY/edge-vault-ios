@@ -9,10 +9,13 @@
 //   node mac.mjs app-id <bundle id>                 prints the App Store Connect app id, or nothing
 //   node mac.mjs uploaded <bundle id> <version>     prints "yes" if a build of that version is already in App Store Connect
 //   node mac.mjs create-cert <type> <csr> <out.cer> creates a MAC_APP_DISTRIBUTION or MAC_INSTALLER_DISTRIBUTION
-//                                                   certificate for this run; prints its id
+//                                                   certificate for this run; prints its id. If the team is at
+//                                                   Apple's limit for that type, revokes the oldest one and retries.
 //   node mac.mjs make-profiles <app id> <cert id> <dir>
 //        Mac App Store profiles for the app and its extension: <dir>/<UUID>.provisionprofile, profiles.json, profile-ids.json
-//   node mac.mjs cleanup <profile-ids.json> <cert id>...  deletes this run's profiles and revokes its certificates
+//   node mac.mjs cleanup <profile-ids.json>         deletes this run's profiles. The certificates are KEPT: Apple
+//        checks the installer certificate of a .pkg when it is submitted for review, and rejects the build
+//        (ITMS-90721 Certificate Revoked) if it was revoked after the upload.
 import fs from 'node:fs';
 import { api, all } from './lib.mjs';
 
@@ -59,7 +62,20 @@ if (cmd) {
       const [type, csrPath, outPath] = args;
       if (!CERT_TYPES.has(type)) throw new Error(`certificate type must be one of ${[...CERT_TYPES].join(', ')}`);
       const csrContent = fs.readFileSync(csrPath, 'utf8').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
-      const r = await api('POST', '/certificates', { data: { type: 'certificates', attributes: { certificateType: type, csrContent } } });
+      const body = { data: { type: 'certificates', attributes: { certificateType: type, csrContent } } };
+      let r;
+      try {
+        r = await api('POST', '/certificates', body);
+      } catch (e) {
+        // At the limit for this type: revoke the oldest one (its build was uploaded by an earlier run) and retry once.
+        const certs = (await all(`/certificates?filter[certificateType]=${type}&limit=200`))
+          .sort((a, b) => String(a.attributes.expirationDate).localeCompare(String(b.attributes.expirationDate)));
+        if (!certs.length) throw e;
+        console.error(`could not create ${type} (${String(e).slice(0, 200)}); revoking the oldest, ${certs[0].id} ` +
+          `(expires ${certs[0].attributes.expirationDate}), and retrying`);
+        await api('DELETE', `/certificates/${certs[0].id}`);
+        r = await api('POST', '/certificates', body);
+      }
       fs.writeFileSync(outPath, Buffer.from(r.data.attributes.certificateContent, 'base64'));
       console.log(r.data.id);
       break;
@@ -86,19 +102,16 @@ if (cmd) {
       break;
     }
     case 'cleanup': {
-      const [idsPath, ...certIds] = args;
+      const [idsPath] = args;
       if (idsPath && fs.existsSync(idsPath)) {
         for (const id of JSON.parse(fs.readFileSync(idsPath, 'utf8'))) {
           try { await api('DELETE', `/profiles/${id}`); console.log(`deleted profile ${id}`); } catch (e) { console.log(String(e)); }
         }
       }
-      for (const id of certIds.filter(Boolean)) {
-        try { await api('DELETE', `/certificates/${id}`); console.log(`revoked certificate ${id} made by this run`); } catch (e) { console.log(String(e)); }
-      }
       break;
     }
     default:
-      console.error('usage: mac.mjs ensure-bundle-ids <id> | app-id <id> | uploaded <id> <version> | create-cert <type> <csr> <out> | make-profiles <id> <cert> <dir> | cleanup <ids.json> <cert>...');
+      console.error('usage: mac.mjs ensure-bundle-ids <id> | app-id <id> | uploaded <id> <version> | create-cert <type> <csr> <out> | make-profiles <id> <cert> <dir> | cleanup <ids.json>');
       process.exit(2);
   }
 }
