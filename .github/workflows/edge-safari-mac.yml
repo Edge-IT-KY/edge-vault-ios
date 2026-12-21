@@ -10,7 +10,8 @@ name: Safari app (Mac App Store)
 #
 # Signing, like the iOS TestFlight workflow: the archive is ad-hoc signed; this run then makes its own Mac App
 # Distribution and Mac Installer Distribution certificates and Mac App Store profiles through the API, exports the
-# signed .pkg, uploads it with altool, and revokes / deletes them again (team certificate limits).
+# signed .pkg, uploads it with altool, and deletes the profiles again. The certificates are kept: App Review rejects a
+# .pkg whose installer certificate was revoked (ITMS-90721); at the team limit the oldest one is revoked instead.
 # Secrets: EDGE_APPLE_TEAM_ID, EDGE_ASC_KEY_ID, EDGE_ASC_ISSUER_ID, EDGE_ASC_KEY_P8 (same as edge-testflight.yml).
 
 on:
@@ -246,14 +247,14 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
-      - name: Delete this run's certificates, profiles, keychain and key files
+      - name: Delete this run's profiles, keychain and key files (certificates stay valid for App Review)
         if: always()
         env:
           ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
         run: |
           if [ -n "${ASC_KEY_PATH:-}" ] && [ -f "$ASC_KEY_PATH" ]; then
-            node Scripts/edge/asc/mac.mjs cleanup "$RUNNER_TEMP/asc/signing/profile-ids.json" "${CERT_ID_app:-}" "${CERT_ID_installer:-}" || true
+            node Scripts/edge/asc/mac.mjs cleanup "$RUNNER_TEMP/asc/signing/profile-ids.json" || true
           fi
           if [ -n "${SIGNING_KEYCHAIN:-}" ]; then security delete-keychain "$SIGNING_KEYCHAIN" || true; fi
           rm -rf "${RUNNER_TEMP:?}/asc" ~/.appstoreconnect/private_keys

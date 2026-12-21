@@ -58,7 +58,9 @@ In `project-pm.yml` > `settings`:
   Daily at 6:17 AM ET and by hand; uploads only when App Store Connect has no build of the extension's version yet
   (input `force` uploads anyway). Version = extension version; build = major*10000+minor*100+patch, then `.run number`.
   Signs like TestFlight but for the Mac: this run's Mac App Distribution + Mac Installer Distribution certificates and
-  Mac App Store profiles, export to a signed .pkg, `altool -t macos`, then revoke/delete. Pull requests that change it
+  Mac App Store profiles, export to a signed .pkg, `altool -t macos`, then delete the profiles. The certificates are
+  kept (a revoked installer certificate gets the build rejected at review, ITMS-90721); at the team limit the oldest
+  one is revoked before a new one is made. Pull requests that change it
   build and sign without uploading. Needs the macOS app record in App Store Connect once (Apps > + > New App >
   macOS, name "Edge IT Vault for Safari", bundle id `com.edgeitky.vault-safari`, SKU `edge-it-vault-safari`).
 - `Apple certificates` (`edge-apple-certs.yml`, Linux): lists certificates; can revoke development

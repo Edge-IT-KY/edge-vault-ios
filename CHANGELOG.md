@@ -5,6 +5,13 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.2.5 (2026-12-21), based on upstream v2026.11.0-bwpm
+
+- Safari (Mac) build workflow: no longer revokes its signing certificates after the upload. App Review rejected
+  Safari 0.12.5 (build 1205.8) with ITMS-90721 "Certificate Revoked" because the installer certificate that signed
+  the .pkg had been revoked. When the team is at Apple's certificate limit, the oldest certificate of that type is
+  revoked before a new one is made. No change to the app itself.
+
 ## 0.2.4 (2026-12-21), based on upstream v2026.11.0-bwpm
 
 - App Store listing workflow: new "status only" box prints the App Review status and builds without changing
