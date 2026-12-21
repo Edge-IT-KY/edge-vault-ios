@@ -5,6 +5,12 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.2.6 (2026-12-21), based on upstream v2026.11.0-bwpm
+
+- App Store listing workflow, `submit`: after a rejection or an Invalid Binary, App Store Connect keeps the old
+  review submission open (Unresolved issues) and refuses a new one. Submit now reuses that open submission, adding
+  the version only if it is not in it yet, then sends it to App Review again.
+
 ## 0.2.5 (2026-12-21), based on upstream v2026.11.0-bwpm
 
 - Safari (Mac) build workflow: no longer revokes its signing certificates after the upload. App Review rejected
