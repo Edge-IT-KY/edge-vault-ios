@@ -16,6 +16,10 @@ on:
         type: choice
         options: [iphone, safari]
         default: iphone
+      status_only:
+        description: "Only print the review status and builds (read-only)"
+        type: boolean
+        default: false
       submit:
         description: "Also send the version to App Review (needs Jeff's go for this release)"
         type: boolean
@@ -42,7 +46,7 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Screenshots from branch edge-screenshots
-        if: github.event_name == 'workflow_dispatch' && inputs.app != 'safari'
+        if: github.event_name == 'workflow_dispatch' && inputs.app != 'safari' && !inputs.status_only
         uses: actions/checkout@v5
         with:
           ref: edge-screenshots
@@ -57,11 +61,11 @@ jobs:
           echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/key.p8" >> "$GITHUB_ENV"
 
       - name: Review status (read-only)
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name != 'workflow_dispatch' || inputs.status_only
         run: node Scripts/edge/asc/listing.mjs status "$BUNDLE_ID"
 
       - name: Push listing
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && !inputs.status_only
         run: |
           SHOTS=screenshots
           if [ "$ASC_PLATFORM" = MAC_OS ]; then SHOTS=fastlane/screenshots_edge_safari; fi
@@ -69,7 +73,7 @@ jobs:
           node Scripts/edge/asc/listing.mjs push "$BUNDLE_ID" "$METADATA" "$SHOTS"
 
       - name: Submit for App Review
-        if: github.event_name == 'workflow_dispatch' && inputs.submit
+        if: github.event_name == 'workflow_dispatch' && inputs.submit && !inputs.status_only
         run: node Scripts/edge/asc/listing.mjs submit "$BUNDLE_ID"
 
       - name: Remove API key
