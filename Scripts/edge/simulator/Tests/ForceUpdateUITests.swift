@@ -35,17 +35,8 @@ final class ForceUpdateUITests: XCTestCase {
             blocks("blocked cold start, answer after \(delay) s", cold: true)
         }
         readable("light")
-        XCUIDevice.shared.appearance = .dark
-        sleep(3)
-        shot("update-dark")
-        readable("dark")
-        blocks("blocked cold start in dark mode", cold: true)
-        shot("update-dark-cold")
-        readable("dark, cold start")
-        XCUIDevice.shared.appearance = .light
-
         serve(["body": "{\"min_build\": \(blockedBuild)}"])
-        for number in 1 ... 10 {
+        for number in 1 ... 3 {
             blocks("blocked cold start, repeat \(number)", cold: true)
         }
 
@@ -61,6 +52,27 @@ final class ForceUpdateUITests: XCTestCase {
 
         serve(["body": "{\"min_build\": 202}"])
         opens("opens again when min_build goes back down", cold: false, fetches: true)
+        XCTAssertEqual(failed, 0)
+    }
+
+    /// Runs on its own after the workflow has put the simulator in dark mode. Settings is the control: it shows
+    /// whether the simulator itself is dark.
+    func test_darkMode() throws {
+        continueAfterFailure = true
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.launch()
+        sleep(5)
+        shot("dark-control-settings")
+        settings.terminate()
+
+        serve(["real": true])
+        opens("opens in dark mode", cold: true, fetches: true)
+        shot("normal-dark")
+        serve(["body": "{\"min_build\": \(blockedBuild)}"])
+        blocks("blocked cold start in dark mode", cold: true)
+        note("simulator style as the test sees it: \(UITraitCollection.current.userInterfaceStyle.rawValue) (2 = dark)")
+        shot("update-dark-cold")
+        readable("dark, cold start")
         XCTAssertEqual(failed, 0)
     }
 

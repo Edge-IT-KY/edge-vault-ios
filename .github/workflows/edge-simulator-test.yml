@@ -106,15 +106,22 @@ jobs:
           print(c[-1][1] if c else "")')
             echo "=== $kind"
             if [ -z "$UDID" ]; then echo "FAIL | no such simulator"; xcrun simctl list devices available; failed=1; continue; fi
-            rm -f /tmp/edge/*.txt /tmp/edge/*.log /tmp/edge/*.png /tmp/edge/*.jpg
+            rm -f build/test.log /tmp/edge/*.txt /tmp/edge/*.log /tmp/edge/*.png /tmp/edge/*.jpg
             echo '{"real": true}' > /tmp/edge/control.json
             xcrun simctl bootstatus "$UDID" -b > /dev/null
             xcrun simctl keychain "$UDID" add-root-cert /tmp/edge/ca/mitmproxy-ca-cert.pem
             xcrun simctl install "$UDID" "$APP"
-            TEST_RUNNER_APP_BUILD="$APP_BUILD" xcrun xcodebuild test \
-              -project harness/Scripts/edge/simulator/SimulatorTest.xcodeproj -scheme SimulatorTest \
-              -destination "id=$UDID" -derivedDataPath build/TestData CODE_SIGN_IDENTITY=- > build/test.log 2>&1
-            code=$?
+            code=0
+            for mode in light dark; do
+              xcrun simctl ui "$UDID" appearance $mode
+              sleep 20
+              echo "simulator appearance is now: $(xcrun simctl ui "$UDID" appearance)"
+              [ $mode = light ] && only=test_forceUpdate || only=test_darkMode
+              TEST_RUNNER_APP_BUILD="$APP_BUILD" xcrun xcodebuild test \
+                -project harness/Scripts/edge/simulator/SimulatorTest.xcodeproj -scheme SimulatorTest \
+                -only-testing:SimulatorTest/ForceUpdateUITests/$only \
+                -destination "id=$UDID" -derivedDataPath build/TestData CODE_SIGN_IDENTITY=- >> build/test.log 2>&1 || code=1
+            done
             cat /tmp/edge/results.txt
             cat /tmp/edge/requests.log
             tail -5 /tmp/edge/mitm.log
