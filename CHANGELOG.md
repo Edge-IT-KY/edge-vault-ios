@@ -5,6 +5,14 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.3.3 (2026-12-22), based on upstream v2026.11.0-bwpm
+
+- App Store listing workflow, `submit`: when Apple's API refuses to resubmit a rejected submission (409), the run
+  still fails, but says that nothing was sent and gives the website steps that work (Update Review > Resubmit to App
+  Review). The steps are also in `Docs/EDGE-APP-STORE.md`.
+- App Store Connect scripts: errors now show every reason Apple gives, including the nested ones. They were cut off
+  at 600 characters, which hid why the Safari resubmission was refused.
+
 ## 0.3.1 (2026-12-22), based on upstream v2026.11.0-bwpm
 
 - Fix: the Force update workflow found the Safari Mac app instead of the iPhone app (App Store Connect's bundle id
