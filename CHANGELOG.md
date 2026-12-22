@@ -5,6 +5,12 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.3.2 (2026-12-22), based on upstream v2026.11.0-bwpm
+
+- App version (`MARKETING_VERSION`) raised from 2026.11.1 to 2026.11.2. 0.2.2 is live on the App Store as 2026.11.1,
+  and App Store Connect closes a version's build train once it is approved, so 0.3.1 could not be uploaded. No other
+  app changes since 0.3.1.
+
 ## 0.3.1 (2026-12-22), based on upstream v2026.11.0-bwpm
 
 - Fix: the Force update workflow found the Safari Mac app instead of the iPhone app (App Store Connect's bundle id
