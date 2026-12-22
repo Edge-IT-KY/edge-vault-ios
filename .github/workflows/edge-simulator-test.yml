@@ -34,7 +34,7 @@ jobs:
       - name: Check out the app version to test
         uses: actions/checkout@v5
         with:
-          ref: ${{ inputs.ref || '2dfe2e2f' }}
+          ref: ${{ inputs.ref || '2dfe2e2a0ae7422ee578f98ffcfc18c61ac19f2f' }}
           fetch-depth: 0
           persist-credentials: false
 
