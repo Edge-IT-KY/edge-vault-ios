@@ -1,4 +1,3 @@
-- New Edge IT look and colors.
-- Automatic enrollment in account recovery, so Edge IT can help if you forget your master password.
-- Settings managed by Edge IT: the vault locks after 15 minutes and copied passwords clear after 1 minute.
+- If your version of the app is too old, it now tells you and takes you to the App Store to update.
+- The welcome and sign-in screens no longer show "Create account". Edge IT sets up accounts for its clients.
 - Fixes and updates.

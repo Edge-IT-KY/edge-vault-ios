@@ -5,6 +5,12 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.3.6 (2026-12-22), based on upstream v2026.11.0-bwpm
+
+- App Store screenshots: the Send tab is gone from the vault and generator pictures, because the app no longer has it
+  (removed in 0.2.0). They are rendered again with the current Edge IT colors.
+- App Store "What's New" text for 2026.11.2 (build 305): the update screen and no "Create account". No app changes.
+
 ## 0.3.5 (2026-12-22), based on upstream v2026.11.0-bwpm
 
 - Removed: "Create account" on the first (welcome) screen and on the sign-in screen, because sign-ups are off on
