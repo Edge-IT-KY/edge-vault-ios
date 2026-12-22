@@ -5,6 +5,16 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.3.0 (2026-12-22), based on upstream v2026.11.0-bwpm
+
+- New: automatic force update. The new **Force update** workflow (every 30 minutes) asks App Store Connect which build
+  is really live (READY_FOR_SALE) and publishes it as `min_build` in `min.json` on the branch `app-min`. The app reads
+  that file when it opens and when it comes back to the front: a build older than `min_build` shows only an
+  "Update now" screen that opens the App Store. A build still in App Review is newer than the live one, so the
+  reviewer is never blocked, and any problem reading the file (offline, bad file) means no gate.
+  It is **off** until the repository variable `EDGE_FORCE_UPDATE` is `on` (min_build stays 0). Phones with an older
+  build than this one update once by hand. Code: `EdgeForceUpdate.swift` (+ tests), `Scripts/edge/asc/live-build.mjs`.
+
 ## 0.2.6 (2026-12-21), based on upstream v2026.11.0-bwpm
 
 - App Store listing workflow, `submit`: after a rejection or an Invalid Binary, App Store Connect keeps the old
