@@ -13,6 +13,12 @@ client compatibility, and must go up after each App Store approval; the App Stor
 - App Store Connect scripts: errors now show every reason Apple gives, including the nested ones. They were cut off
   at 600 characters, which hid why the Safari resubmission was refused.
 
+## 0.3.2 (2026-12-22), based on upstream v2026.11.0-bwpm
+
+- App version (`MARKETING_VERSION`) raised from 2026.11.1 to 2026.11.2. 0.2.2 is live on the App Store as 2026.11.1,
+  and App Store Connect closes a version's build train once it is approved, so 0.3.1 could not be uploaded. No other
+  app changes since 0.3.1.
+
 ## 0.3.1 (2026-12-22), based on upstream v2026.11.0-bwpm
 
 - Fix: the Force update workflow found the Safari Mac app instead of the iPhone app (App Store Connect's bundle id
