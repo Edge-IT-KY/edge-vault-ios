@@ -230,7 +230,7 @@ switch (cmd) {
       console.log(`Categories: ${primary}${secondary ? `, ${secondary}` : ''}`);
     }
     } catch (e) {
-      if (!String(e.message).includes('409')) throw e;
+      if (e.status !== 409) throw e;
       console.log('App info is locked in its current state; name, subtitle, privacy URL and categories left as they are');
     }
     await api('PATCH', `/appStoreVersions/${version.id}`, {
@@ -272,7 +272,7 @@ switch (cmd) {
     try {
       detail = (await api('GET', `/appStoreVersions/${version.id}/appStoreReviewDetail`)).data;
     } catch (e) {
-      if (!String(e.message).includes('404')) throw e;
+      if (e.status !== 404) throw e;
     }
     if (detail) {
       await api('PATCH', `/appStoreReviewDetails/${detail.id}`, {
@@ -355,9 +355,19 @@ switch (cmd) {
         },
       });
     }
-    await api('PATCH', `/reviewSubmissions/${sub.id}`, {
-      data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } },
-    });
+    try {
+      await api('PATCH', `/reviewSubmissions/${sub.id}`, {
+        data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } },
+      });
+    } catch (e) {
+      // Seen 2026-12-22: Apple's API refused to resubmit a rejected submission, while the website accepted it.
+      if (e.status !== 409 || open?.attributes.state !== 'UNRESOLVED_ISSUES') throw e;
+      console.error(e.message);
+      console.error(`NOT submitted. The API refused to resubmit the rejected submission ${sub.id}. The version, build and export`);
+      console.error('compliance are ready, so finish on the website: App Store Connect > the app > Distribution > the version >');
+      console.error(`"Update Review" > "Resubmit to App Review": https://appstoreconnect.apple.com/apps/${app.id}/distribution`);
+      process.exit(1);
+    }
     console.log(`Version ${version.attributes.versionString} (build ${build.attributes.version}) submitted for App Review (submission ${sub.id})`);
     break;
   }

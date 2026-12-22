@@ -46,7 +46,7 @@ In `project-pm.yml` > `settings`:
   sets the listing from `fastlane/metadata_edge` (name, subtitle, description, keywords, promotional text,
   support/marketing/privacy URLs, category, copyright, App Review contact, demo account name, review notes),
   uploads the screenshots from branch `edge-screenshots` (6.9" iPhone `*.png`, 13" iPad `ipad-*.png`),
-  selects the newest processed build and prints the builds' state and export compliance. Never submits.
+  selects the newest processed build and prints the builds' state and export compliance. Submits only when `submit` is ticked.
   Input `app: safari` does the same for the Mac app (Edge IT Vault for Safari) from `fastlane/metadata_edge_safari`
   and `fastlane/screenshots_edge_safari`.
 - `Store screenshots` (`edge-screenshots.yml`): renders the iPhone and iPad screenshots on simulators and
@@ -94,6 +94,16 @@ signing).
    Functionality, linked to the user, not used for tracking; everything else Not collected), age rating
    questionnaire, price (Free) and availability, content rights.
 3. Make the repo public (GPL), then Add for Review > Submit (Jeff's click).
+
+### Resubmitting after a rejection (or an Invalid Binary)
+
+1. Fix the problem, upload a new build and wait until it is `VALID` (`App Store listing` with `status_only`).
+2. With Jeff's go, run `App Store listing` with `submit` ticked. It selects the build, copies the export compliance
+   answer and tries to resubmit the open submission (state `UNRESOLVED_ISSUES`).
+3. If the run fails with a 409 and "NOT submitted", finish on the website: App Store Connect > the app >
+   Distribution > the version > **Update Review** > **Resubmit to App Review**. This happened with Safari 2026.12.2 on
+   2026-12-22: the API refused, the website accepted. Apple's reason was cut off in that log; the script now prints it.
+4. Check with `status_only`: the submission must say `WAITING_FOR_REVIEW`.
 
 Privacy policy: https://github.com/Edge-IT-KY/edge-vault-extension/blob/main/PRIVACY-IOS.md
 

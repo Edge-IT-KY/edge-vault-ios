@@ -21,6 +21,24 @@ export function token() {
   return `${header}.${body}.${b64url(sig)}`;
 }
 
+// Every error Apple returned, one per line, including the nested "associatedErrors" that hold the real reason
+// (for example what is missing on a version that cannot be reviewed). Falls back to the raw text if it isn't JSON.
+export function describeErrors(text) {
+  let errors;
+  try { errors = JSON.parse(text).errors; } catch { /* not JSON */ }
+  if (!Array.isArray(errors) || !errors.length) return text.slice(0, 4000);
+  const lines = [];
+  const add = (e, indent, where) => {
+    const source = e.source?.pointer || e.source?.parameter;
+    lines.push(`${indent}${where ? `${where}: ` : ''}${e.code}: ${e.title || ''} ${e.detail || ''}${source ? ` (${source})` : ''}`);
+    for (const [resource, list] of Object.entries(e.meta?.associatedErrors || {})) {
+      for (const inner of list) add(inner, `${indent}  `, resource);
+    }
+  };
+  for (const e of errors) add(e, '  ', '');
+  return `\n${lines.join('\n')}`;
+}
+
 export async function api(method, path, body) {
   const res = await fetch(path.startsWith('http') ? path : API + path, {
     method,
@@ -28,7 +46,11 @@ export async function api(method, path, body) {
     body: body ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();
-  if (!res.ok) throw new Error(`${method} ${path} -> ${res.status}: ${text.slice(0, 600)}`);
+  if (!res.ok) {
+    const error = new Error(`${method} ${path} -> ${res.status}: ${describeErrors(text)}`);
+    error.status = res.status;
+    throw error;
+  }
   return text ? JSON.parse(text) : {};
 }
 
