@@ -18,6 +18,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     /// The main window for this scene.
     var window: UIWindow?
 
+    /// Edge IT: the "Update now" screen of the automatic force update.
+    private let forceUpdate = EdgeForceUpdateWindow()
+
     /// The processor that manages application level logic.
     var appProcessor: AppProcessor? {
         (UIApplication.shared.delegate as? AppDelegateType)?.appProcessor
@@ -67,6 +70,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             )
             hideSplash()
             isStartingUp = false
+            await forceUpdate.check(in: windowScene)
 
             if let userActivity = connectionOptions.userActivities.first,
                userActivity.activityType == NSUserActivityTypeBrowsingWeb,
@@ -121,6 +125,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneDidBecomeActive(_ scene: UIScene) {
         guard !isStartingUp else { return }
         hideSplash()
+        if let windowScene = scene as? UIWindowScene {
+            Task { await forceUpdate.check(in: windowScene) }
+        }
     }
 
     // MARK: Private

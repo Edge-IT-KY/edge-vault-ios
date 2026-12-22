@@ -1,0 +1,69 @@
+name: Force update
+
+# Edge IT Vault (iOS): automatic force update. Every 30 minutes (and by hand) it asks App Store Connect which build is
+# really live (READY_FOR_SALE) and publishes it as the oldest allowed build in `min.json` on the branch `app-min`.
+# The app reads that file (raw.githubusercontent.com/Edge-IT-KY/edge-vault-ios/app-min/min.json): a build older than
+# min_build shows only an "Update now" screen. A build that is still in review is newer than the live one, so the
+# App Store reviewer is never blocked.
+#
+# It is OFF until the repository variable EDGE_FORCE_UPDATE is set to `on` (Settings > Variables > Actions). While it
+# is not `on`, min_build is 0 (nobody is blocked) and the file only records the live build.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: force-update
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
+      SWITCH: ${{ vars.EDGE_FORCE_UPDATE }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Write API key
+        env:
+          ASC_KEY_P8: ${{ secrets.EDGE_ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s\n' "$ASC_KEY_P8" | tr -d '\r' > "$RUNNER_TEMP/asc/key.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/key.p8" >> "$GITHUB_ENV"
+
+      - name: Live build from App Store Connect
+        id: live
+        run: echo "build=$(node Scripts/edge/asc/live-build.mjs com.edgeitky.vault IOS)" >> "$GITHUB_OUTPUT"
+
+      - name: Remove the API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/asc/key.p8"
+
+      - name: Publish min.json on branch app-min
+        env:
+          LIVE: ${{ steps.live.outputs.build }}
+        run: |
+          set -e
+          MIN=0
+          if [ "$SWITCH" = "on" ] && [ "$LIVE" -gt 0 ] 2>/dev/null; then MIN="$LIVE"; fi
+          git config user.name "edge-force-update"
+          git config user.email "actions@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin app-min >/dev/null 2>&1; then
+            git fetch --depth=1 origin app-min
+            git checkout -B app-min FETCH_HEAD
+          else
+            git checkout --orphan app-min
+            git rm -rf . >/dev/null
+          fi
+          printf '{\n  "min_build": %s,\n  "live_build": %s\n}\n' "$MIN" "${LIVE:-0}" > min.json
+          git add min.json
+          if git diff --cached --quiet; then echo "min.json unchanged (min_build $MIN, live $LIVE)"; exit 0; fi
+          git commit -m "min_build $MIN (live build $LIVE)"
+          git push origin app-min
