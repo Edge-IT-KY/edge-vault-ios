@@ -34,18 +34,18 @@ final class ForceUpdateUITests: XCTestCase {
             serve(["body": "{\"min_build\": \(blockedBuild)}", "delay": delay])
             blocks("blocked cold start, answer after \(delay) s", cold: true)
         }
-        XCUIDevice.shared.appearance = .dark
-        sleep(3)
+        appearance("dark")
         shot("update-dark")
-        XCUIDevice.shared.appearance = .light
+        blocks("blocked cold start in dark mode", cold: true)
+        shot("update-dark-cold")
+        appearance("light")
 
         app.buttons["Update now"].firstMatch.tap()
         sleep(8)
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         let store = XCUIApplication(bundleIdentifier: "com.apple.AppStore")
-        let left = app.state != .runningForeground
         shot("after-update-now")
-        record("Update now leaves the app for the store link", left,
+        record("Update now opens the store link", safari.state == .runningForeground || store.state == .runningForeground,
                "app=\(app.state.rawValue) safari=\(safari.state.rawValue) store=\(store.state.rawValue)")
         blocks("still blocked after coming back", cold: false)
 
@@ -60,6 +60,8 @@ final class ForceUpdateUITests: XCTestCase {
             app.launch()
         } else {
             XCUIDevice.shared.press(.home)
+            let left = app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended
+            note("home pressed: app in background=\(left) state=\(app.state.rawValue)")
             sleep(3)
             app.activate()
         }
@@ -99,13 +101,23 @@ final class ForceUpdateUITests: XCTestCase {
         try? data?.write(to: dir.appendingPathComponent("control.json"))
     }
 
+    /// Asks the workflow, which runs on the Mac, to switch the simulator to light or dark mode.
+    private func appearance(_ mode: String) {
+        try? mode.write(to: dir.appendingPathComponent("appearance"), atomically: true, encoding: .utf8)
+        sleep(6)
+    }
+
     private func shot(_ name: String) {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: dir.appendingPathComponent("\(name).png"))
     }
 
     private func record(_ name: String, _ ok: Bool, _ detail: String) {
         if !ok { failed += 1 }
-        let line = "\(ok ? "PASS" : "FAIL") | \(name) | \(detail)\n"
+        note("\(ok ? "PASS" : "FAIL") | \(name) | \(detail)")
+    }
+
+    private func note(_ text: String) {
+        let line = text + "\n"
         let url = dir.appendingPathComponent("results.txt")
         let old = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
         try? (old + line).write(to: url, atomically: true, encoding: .utf8)
