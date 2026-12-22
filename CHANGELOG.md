@@ -13,6 +13,13 @@ client compatibility, and must go up after each App Store approval; the App Stor
 - Changed: the grey message on the "Update needed" screen is darker in light mode, so it is easier to read (contrast
   about 7 to 1, was 3.4 to 1). Dark mode is unchanged.
 
+## 0.3.4 (2026-12-22), based on upstream v2026.11.0-bwpm
+
+- New: **Simulator test** workflow (`edge-simulator-test.yml`, `Scripts/edge/simulator/`). It builds a chosen commit for
+  the iPhone simulator and checks that the app opens, copes with a failing network, blocks old builds and shows a
+  readable update screen in light and dark mode. No app changes.
+- Changed: build 304.
+
 ## 0.3.3 (2026-12-22), based on upstream v2026.11.0-bwpm
 
 - App Store listing workflow, `submit`: when Apple's API refuses to resubmit a rejected submission (409), the run

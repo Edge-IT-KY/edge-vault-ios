@@ -1,0 +1,20 @@
+name: SimulatorTest
+options:
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  SimulatorTest:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      PRODUCT_BUNDLE_IDENTIFIER: com.edgeitky.simulatortest
+      SWIFT_VERSION: "5.0"
+schemes:
+  SimulatorTest:
+    build:
+      targets:
+        SimulatorTest: [test]
+    test:
+      targets: [SimulatorTest]

@@ -1,0 +1,135 @@
+name: Simulator test
+
+# Edge IT Vault (iOS): builds the app for the iOS Simulator and checks that it opens, copes with a failing
+# network, and that the force-update screen blocks old builds. The real min.json is never changed: a proxy
+# answers for it, inside this job only. No signing keys and no secrets.
+
+on:
+  push:
+    branches: [claude/project-thread-mi6pln]
+    paths: [.github/workflows/edge-simulator-test.yml, Scripts/edge/simulator/**]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit or branch of the app to test"
+        required: true
+        default: main
+
+concurrency:
+  group: simulator-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    name: iPhone simulator
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      MINT_PATH: .mint/lib
+      MINT_LINK_PATH: .mint/bin
+    steps:
+      - name: Check out the app version to test
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || '2dfe2e2a0ae7422ee578f98ffcfc18c61ac19f2f' }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check out the test itself
+        uses: actions/checkout@v5
+        with:
+          path: harness
+          sparse-checkout: Scripts/edge/simulator
+          persist-credentials: false
+
+      - name: Select Xcode
+        run: Scripts/edge/select-xcode.sh
+
+      - name: Cache Mint packages
+        id: mint-cache
+        uses: actions/cache@v5
+        with:
+          path: .mint
+          key: ${{ runner.os }}-mint-${{ hashFiles('Mintfile') }}
+
+      - name: Install tools
+        run: |
+          brew install mint mitmproxy
+          if [ "${{ steps.mint-cache.outputs.cache-hit }}" != "true" ]; then mint bootstrap; fi
+
+      - name: Generate Xcode projects
+        run: |
+          mint run xcodegen --spec project-bwk.yml
+          mint run xcodegen --spec project-pm.yml
+          mint run xcodegen --spec harness/Scripts/edge/simulator/project.yml
+
+      - name: Build the app
+        run: |
+          mkdir -p build
+          xcrun xcodebuild build -workspace Bitwarden.xcworkspace -scheme Bitwarden -configuration Debug \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData \
+            -skipPackagePluginValidation -skipMacroValidation ONLY_ACTIVE_ARCH=YES ARCHS=arm64 \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= > build/app.log 2>&1 || true
+          grep -q "BUILD SUCCEEDED" build/app.log || { grep -E "error:|FAILED" build/app.log | head -30; tail -20 build/app.log; exit 1; }
+
+      - name: Test
+        run: |
+          set -e
+          APP=$(find build/DerivedData/Build/Products -maxdepth 2 -name 'Bitwarden.app' | head -1)
+          APP_BUILD=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Info.plist")
+          echo "App build $APP_BUILD, version $(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist")"
+
+          mkdir -p /tmp/edge && echo '{"real": true}' > /tmp/edge/control.json
+          mitmdump -q -p 8080 --set confdir=/tmp/edge/ca --allow-hosts 'raw\.githubusercontent\.com' \
+            -s harness/Scripts/edge/simulator/min_json_proxy.py > /tmp/edge/mitm.log 2>&1 &
+          for i in $(seq 30); do [ -f /tmp/edge/ca/mitmproxy-ca-cert.pem ] && break; sleep 1; done
+          proxy() {
+            networksetup -listallnetworkservices | tail -n +2 | grep -v '^\*' | while read -r s; do
+              if [ "$1" = on ]; then
+                sudo networksetup -setproxybypassdomains "$s" "*.actions.githubusercontent.com" "*.blob.core.windows.net" localhost 127.0.0.1
+                sudo networksetup -setsecurewebproxy "$s" 127.0.0.1 8080
+              else sudo networksetup -setsecurewebproxystate "$s" off; fi
+            done
+          }
+          trap 'proxy off' EXIT
+          proxy on
+          set +e
+          failed=0
+          for kind in "iPhone 18 Pro" "iPhone Duo"; do
+            UDID=$(xcrun simctl list devices available -j | KIND="$kind" python3 -c '
+          import json, os, sys
+          d = json.load(sys.stdin)["devices"]
+          c = sorted((rt, x["udid"]) for rt, xs in d.items() if "iOS" in rt for x in xs if x["name"] == os.environ["KIND"])
+          print(c[-1][1] if c else "")')
+            echo "=== $kind"
+            if [ -z "$UDID" ]; then echo "FAIL | no such simulator"; xcrun simctl list devices available; failed=1; continue; fi
+            rm -f build/test.log /tmp/edge/*.txt /tmp/edge/*.log /tmp/edge/*.png /tmp/edge/*.jpg
+            echo '{"real": true}' > /tmp/edge/control.json
+            xcrun simctl bootstatus "$UDID" -b > /dev/null
+            xcrun simctl keychain "$UDID" add-root-cert /tmp/edge/ca/mitmproxy-ca-cert.pem
+            xcrun simctl install "$UDID" "$APP"
+            code=0
+            for mode in light dark; do
+              xcrun simctl ui "$UDID" appearance $mode
+              sleep 20
+              echo "simulator appearance is now: $(xcrun simctl ui "$UDID" appearance)"
+              [ $mode = light ] && only=test_forceUpdate || only=test_darkMode
+              TEST_RUNNER_APP_BUILD="$APP_BUILD" xcrun xcodebuild test \
+                -project harness/Scripts/edge/simulator/SimulatorTest.xcodeproj -scheme SimulatorTest \
+                -only-testing:SimulatorTest/ForceUpdateUITests/$only \
+                -destination "id=$UDID" -derivedDataPath build/TestData CODE_SIGN_IDENTITY=- >> build/test.log 2>&1 || code=1
+            done
+            cat /tmp/edge/results.txt
+            cat /tmp/edge/requests.log
+            tail -5 /tmp/edge/mitm.log
+            if [ $code -ne 0 ]; then failed=1; grep -E "error:|FAILED" build/test.log | head -20; fi
+            for f in /tmp/edge/*.png; do
+              sips -s format jpeg -s formatOptions 55 -Z 760 "$f" --out "${f%.png}.jpg" > /dev/null
+              echo "SHOT ${kind// /_}-$(basename "$f" .png) $(base64 < "${f%.png}.jpg" | tr -d '\n')"
+            done
+            xcrun simctl shutdown "$UDID"
+          done
+          exit $failed
