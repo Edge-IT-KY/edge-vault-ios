@@ -5,6 +5,14 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.3.5 (2026-12-22), based on upstream v2026.11.0-bwpm
+
+- Removed: "Create account" on the first (welcome) screen and on the sign-in screen, because sign-ups are off on
+  vault.edgeitky.com. The welcome screen always showed it, and the sign-in screen showed it until the server settings
+  had loaded. Android already hides both. The welcome screen now has only "Log in".
+- Changed: the grey message on the "Update needed" screen is darker in light mode, so it is easier to read (contrast
+  about 7 to 1, was 3.4 to 1). Dark mode is unchanged.
+
 ## 0.3.3 (2026-12-22), based on upstream v2026.11.0-bwpm
 
 - App Store listing workflow, `submit`: when Apple's API refuses to resubmit a rejected submission (409), the run

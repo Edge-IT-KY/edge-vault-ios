@@ -66,12 +66,12 @@ class LandingViewTests: BitwardenTestCase {
         XCTAssertEqual(processor.effects.last, .continuePressed)
     }
 
-    /// Tapping the create account button dispatches the `.createAccountPressed` action.
+    /// Edge IT Vault: sign-ups are off on vault.edgeitky.com, so the create account button is not
+    /// shown, even when the server settings have not loaded.
     @MainActor
-    func test_createAccountButton_tap() throws {
-        let button = try subject.inspect().find(button: Localizations.createAccount)
-        try button.tap()
-        XCTAssertEqual(processor.dispatchedActions.last, .createAccountPressed)
+    func test_createAccountButton_notShown() throws {
+        processor.state.isCreateAccountButtonHidden = false
+        XCTAssertThrowsError(try subject.inspect().find(button: Localizations.createAccount))
     }
 
     /// Updating the text field dispatches the `.emailChanged()` action.

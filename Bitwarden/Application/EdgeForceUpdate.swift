@@ -13,6 +13,14 @@ enum EdgeForceUpdate {
     /// The App Store page of Edge IT Vault.
     static let storeURL = URL(string: "https://apps.apple.com/app/id6847311915")!
 
+    /// The text color of the "Update needed" message. The system's secondary grey is too faint on white (3.4:1), so
+    /// light mode uses a darker grey (7:1, above the 4.5:1 accessibility minimum). Dark mode keeps the system color.
+    static let messageColor = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor.secondaryLabel.resolvedColor(with: traits)
+            : UIColor(white: 0.35, alpha: 1)
+    }
+
     /// Whether `build` is older than `minBuild` (a `minBuild` of 0 or less never gates).
     static func isBlocked(build: Int, minBuild: Int) -> Bool {
         minBuild > 0 && build < minBuild
@@ -66,7 +74,7 @@ final class EdgeForceUpdateWindow {
         message.text = "This version of Edge IT Vault is out of date. Update it from the App Store to keep using it. "
             + "Your vault is safe and nothing was lost."
         message.font = .preferredFont(forTextStyle: .body)
-        message.textColor = .secondaryLabel
+        message.textColor = EdgeForceUpdate.messageColor
         message.textAlignment = .center
         message.numberOfLines = 0
 

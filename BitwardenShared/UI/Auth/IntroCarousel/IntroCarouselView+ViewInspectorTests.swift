@@ -32,12 +32,11 @@ class IntroCarouselViewTests: BitwardenTestCase {
 
     // MARK: Tests
 
-    /// Tapping the create account button performs the create account effect.
+    /// Edge IT Vault: sign-ups are off on vault.edgeitky.com, so the create account button is not shown.
     @MainActor
-    func test_createAccount_tap() async throws {
-        let button = try subject.inspect().find(asyncButton: Localizations.createAccount)
-        try await button.tap()
-        XCTAssertEqual(processor.effects.last, .createAccount)
+    func test_createAccount_notShown() throws {
+        XCTAssertThrowsError(try subject.inspect().find(asyncButton: Localizations.createAccount))
+        XCTAssertThrowsError(try subject.inspect().find(button: Localizations.createAccount))
     }
 
     /// Tapping the log in button dispatches the login action.
