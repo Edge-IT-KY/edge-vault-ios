@@ -121,6 +121,8 @@ jobs:
               xcrun simctl ui "$UDID" appearance $mode
               sleep 20
               echo "simulator appearance is now: $(xcrun simctl ui "$UDID" appearance)" >> /tmp/edge/results.txt
+              # XCTest can't stop an app that the test run before it left open.
+              xcrun simctl terminate "$UDID" com.edgeitky.vault 2> /dev/null
               rm -f /tmp/edge/appearance
               (while sleep 1; do
                 if [ -f /tmp/edge/appearance ]; then xcrun simctl ui "$UDID" appearance "$(cat /tmp/edge/appearance)"; rm -f /tmp/edge/appearance; fi
