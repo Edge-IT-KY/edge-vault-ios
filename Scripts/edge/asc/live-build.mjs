@@ -8,6 +8,7 @@ const apps = (await api('GET', `/apps?filter[bundleId]=${bundleId}&limit=1`)).da
 if (!apps.length) { console.error(`No app record for ${bundleId}`); process.exit(1); }
 const versions = await all(`/apps/${apps[0].id}/appStoreVersions?filter[platform]=${platform}&limit=50`);
 const state = (v) => v.attributes.appVersionState || v.attributes.appStoreState;
+console.error('states: ' + versions.map((v) => v.attributes.versionString + '=' + JSON.stringify([v.attributes.appVersionState, v.attributes.appStoreState])).join(' '));
 const live = versions.filter((v) => ['READY_FOR_SALE', 'READY_FOR_DISTRIBUTION'].includes(state(v)));
 let best = 0;
 for (const v of live) {
