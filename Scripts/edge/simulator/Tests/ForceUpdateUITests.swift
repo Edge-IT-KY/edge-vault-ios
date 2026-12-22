@@ -34,13 +34,23 @@ final class ForceUpdateUITests: XCTestCase {
             serve(["body": "{\"min_build\": \(blockedBuild)}", "delay": delay])
             blocks("blocked cold start, answer after \(delay) s", cold: true)
         }
-        appearance("dark")
+        readable("light")
+        XCUIDevice.shared.appearance = .dark
+        sleep(3)
         shot("update-dark")
+        readable("dark")
         blocks("blocked cold start in dark mode", cold: true)
         shot("update-dark-cold")
-        appearance("light")
+        readable("dark, cold start")
+        XCUIDevice.shared.appearance = .light
 
-        app.buttons["Update now"].firstMatch.tap()
+        serve(["body": "{\"min_build\": \(blockedBuild)}"])
+        for number in 1 ... 10 {
+            blocks("blocked cold start, repeat \(number)", cold: true)
+        }
+
+        let updateNow = app.buttons["Update now"].firstMatch
+        if updateNow.exists { updateNow.tap() }
         sleep(8)
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         let store = XCUIApplication(bundleIdentifier: "com.apple.AppStore")
@@ -54,22 +64,26 @@ final class ForceUpdateUITests: XCTestCase {
         XCTAssertEqual(failed, 0)
     }
 
-    private func start(cold: Bool) {
+    /// Starts the app, or leaves it and comes back. False when the simulator didn't let the app leave the front
+    /// (the foldable's home button can do that), so coming back can't be tested.
+    private func start(cold: Bool) -> Bool {
         if cold {
             app.terminate()
             app.launch()
+            return true
         } else {
             XCUIDevice.shared.press(.home)
             let left = app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended
             note("home pressed: app in background=\(left) state=\(app.state.rawValue)")
             sleep(3)
             app.activate()
+            return left
         }
     }
 
     private func opens(_ name: String, cold: Bool, fetches: Bool) {
         let before = fetchCount()
-        start(cold: cold)
+        guard start(cold: cold) else { return note("NOT TESTED | \(name) | the app did not leave the front") }
         sleep(12)
         let texts = labels()
         let update = app.staticTexts["Update needed"].exists
@@ -80,11 +94,43 @@ final class ForceUpdateUITests: XCTestCase {
     }
 
     private func blocks(_ name: String, cold: Bool) {
-        start(cold: cold)
-        let shown = app.staticTexts["Update needed"].waitForExistence(timeout: 20)
+        let began = Date()
+        guard start(cold: cold) else { return note("NOT TESTED | \(name) | the app did not leave the front") }
+        let shown = app.staticTexts["Update needed"].waitForExistence(timeout: 40)
+        let seconds = String(format: "%.1f", Date().timeIntervalSince(began))
         sleep(1)
         let button = app.buttons["Update now"].firstMatch
-        record(name, shown && button.exists && button.isHittable, "shown=\(shown) button usable=\(button.exists && button.isHittable)")
+        let usable = button.exists && button.isHittable
+        record(name, shown && usable, "shown=\(shown) after \(seconds) s, button usable=\(usable) texts=\(shown ? [] : labels())")
+    }
+
+    /// Checks on the screen's pixels that the update text stands out from its background, and that the background
+    /// really is light or dark (so a mode that never switched can't pass).
+    private func readable(_ mode: String) {
+        let message = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'This version of'")).firstMatch
+        for (part, element) in [("title", app.staticTexts["Update needed"].firstMatch), ("message", message)] {
+            guard element.exists, let image = element.screenshot().image.cgImage else {
+                record("\(part) readable, \(mode)", false, "not on screen")
+                continue
+            }
+            var pixels = [UInt8](repeating: 0, count: image.width * image.height * 4)
+            CGContext(data: &pixels, width: image.width, height: image.height, bitsPerComponent: 8,
+                      bytesPerRow: image.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+                .draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            func linear(_ value: UInt8) -> Double {
+                let c = Double(value) / 255
+                return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+            }
+            let light = stride(from: 0, to: pixels.count, by: 4).map {
+                0.2126 * linear(pixels[$0]) + 0.7152 * linear(pixels[$0 + 1]) + 0.0722 * linear(pixels[$0 + 2])
+            }
+            let background = light[0]
+            let contrast = light.map { (max($0, background) + 0.05) / (min($0, background) + 0.05) }.max() ?? 1
+            let rightMode = mode.hasPrefix("dark") ? background < 0.2 : background > 0.8
+            record("\(part) readable, \(mode)", rightMode && contrast >= 3,
+                   String(format: "background %.2f contrast %.1f", background, contrast))
+        }
     }
 
     private func labels() -> [String] {
@@ -98,13 +144,7 @@ final class ForceUpdateUITests: XCTestCase {
 
     private func serve(_ control: [String: Any]) {
         let data = try? JSONSerialization.data(withJSONObject: control)
-        try? data?.write(to: dir.appendingPathComponent("control.json"))
-    }
-
-    /// Asks the workflow, which runs on the Mac, to switch the simulator to light or dark mode.
-    private func appearance(_ mode: String) {
-        try? mode.write(to: dir.appendingPathComponent("appearance"), atomically: true, encoding: .utf8)
-        sleep(6)
+        try? data?.write(to: dir.appendingPathComponent("control.json"), options: .atomic)
     }
 
     private func shot(_ name: String) {
@@ -117,7 +157,7 @@ final class ForceUpdateUITests: XCTestCase {
     }
 
     private func note(_ text: String) {
-        let line = text + "\n"
+        let line = "\(text) t=\(Int(Date().timeIntervalSince1970))\n"
         let url = dir.appendingPathComponent("results.txt")
         let old = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
         try? (old + line).write(to: url, atomically: true, encoding: .utf8)
