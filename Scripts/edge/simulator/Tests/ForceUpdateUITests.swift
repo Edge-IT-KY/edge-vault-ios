@@ -55,6 +55,122 @@ final class ForceUpdateUITests: XCTestCase {
         XCTAssertEqual(failed, 0)
     }
 
+    /// First launch after a fresh install: welcome screen, sign-in screen, second launch. Sign-ups are off on the
+    /// server, so "Create account" must never show.
+    func test_firstLaunchOnline() throws {
+        firstLaunch("online", control: ["real": true], logInFrom: .portrait)
+    }
+
+    /// The same with no network, so the server settings can't have loaded. "Log in" is tapped in landscape here.
+    func test_firstLaunchOffline() throws {
+        firstLaunch("offline", control: ["offline": true], logInFrom: .landscapeLeft)
+    }
+
+    private func firstLaunch(_ network: String, control: [String: Any], logInFrom: UIDeviceOrientation) {
+        continueAfterFailure = true
+        let device = XCUIDevice.shared
+        device.orientation = .portrait
+        serve(control)
+        app.launch()
+        let logIn = app.buttons["Log in"].firstMatch
+        record("\(network): welcome screen appears", logIn.waitForExistence(timeout: 60), "texts=\(labels())")
+        sleep(5)
+        for (name, orientation) in [("portrait", UIDeviceOrientation.portrait), ("landscape", .landscapeLeft)] {
+            device.orientation = orientation
+            sleep(4)
+            let turned = (app.frame.width > app.frame.height) == (name == "landscape")
+            note("\(network): app is \(Int(app.frame.width)) x \(Int(app.frame.height)) in \(name), turned=\(turned)")
+            noSignUp("\(network): welcome screen, \(name)", seconds: 0)
+            record("\(network): Log in usable, \(name)", logIn.exists && logIn.isHittable, "buttons=\(app.buttons.allElementsBoundByIndex.map(\.label))")
+            shot("welcome-\(network)-\(name)-1")
+            for _ in 1 ... 3 { app.swipeRight() }
+            sleep(1)
+            var pages = [visibleTitle()]
+            for _ in 1 ... 3 {
+                app.swipeLeft()
+                sleep(2)
+                pages.append(visibleTitle())
+            }
+            shot("welcome-\(network)-\(name)-4")
+            record("\(network): all four pages swipe, \(name)", Set(pages).count == 4 && !pages.contains(""), "\(pages)")
+        }
+        device.orientation = logInFrom
+        sleep(3)
+        if logIn.exists { logIn.tap() }
+        let next = app.buttons["ContinueButton"].firstMatch
+        noSignUp("\(network): sign-in screen", seconds: 12)
+        record("\(network): Log in opens the sign-in screen", next.exists, "from \(logInFrom == .portrait ? "portrait" : "landscape")")
+        device.orientation = .landscapeLeft
+        sleep(3)
+        shot("sign-in-\(network)-landscape")
+        device.orientation = .portrait
+        sleep(3)
+        shot("sign-in-\(network)-portrait")
+        let settings = app.buttons["AppSettingsButton"].firstMatch
+        if next.exists, settings.exists {
+            record("\(network): App settings sits below Continue", settings.frame.minY >= next.frame.maxY && settings.isHittable,
+                   "gap=\(Int(settings.frame.minY - next.frame.maxY)) Continue=\(next.frame) settings=\(settings.frame)")
+        } else {
+            record("\(network): App settings sits below Continue", false, "not found, texts=\(labels())")
+        }
+
+        app.terminate()
+        app.launch()
+        noSignUp("\(network): second launch", seconds: 15)
+        shot("second-launch-\(network)")
+        note("\(network): second launch shows \(labels())")
+        XCTAssertEqual(failed, 0)
+    }
+
+    /// Watches the screen for [seconds] so a button that shows only until something loads is seen too.
+    private func noSignUp(_ name: String, seconds: TimeInterval) {
+        let signUp = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS[c] 'create account' OR label CONTAINS[c] 'new around'")).firstMatch
+        let end = Date().addingTimeInterval(seconds)
+        var seen = signUp.exists
+        while !seen, Date() < end { seen = signUp.exists }
+        let ready = app.buttons.count > 0
+        record("\(name): no Create account", ready && !seen, "seen=\(seen) buttons=\(app.buttons.count) texts=\(labels())")
+    }
+
+    /// The first text that is really on screen; the pages beside it can be in the tree too.
+    private func visibleTitle() -> String {
+        app.staticTexts.allElementsBoundByIndex.first { $0.isHittable }?.label ?? ""
+    }
+
+    /// Switches to dark while the update screen is open. The workflow does the switch; Settings is the control.
+    func test_switchToDark() throws {
+        continueAfterFailure = true
+        serve(["body": "{\"min_build\": \(blockedBuild)}"])
+        blocks("blocked before switching to dark", cold: true)
+        readable("light")
+        try? "dark".write(to: dir.appendingPathComponent("appearance"), atomically: true, encoding: .utf8)
+        let title = app.staticTexts["Update needed"].firstMatch
+        let began = Date()
+        var dark = false
+        while !dark, Date().timeIntervalSince(began) < 60 {
+            sleep(2)
+            dark = (luminance(title)?.first ?? 1) < 0.2
+        }
+        note("update screen dark=\(dark) after \(Int(Date().timeIntervalSince(began))) s")
+        shot("update-switched-to-dark")
+        if !dark {
+            let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+            settings.launch()
+            sleep(4)
+            let simulatorIsDark = (luminance(settings)?.first ?? 1) < 0.2
+            shot("switch-control-settings")
+            settings.terminate()
+            app.activate()
+            sleep(3)
+            if !simulatorIsDark {
+                return note("NOT TESTED | switching to dark while open | the simulator itself stayed light")
+            }
+        }
+        readable("dark, switched while open")
+        XCTAssertEqual(failed, 0)
+    }
+
     /// Runs on its own after the workflow has put the simulator in dark mode. Settings is the control: it shows
     /// whether the simulator itself is dark.
     func test_darkMode() throws {
@@ -120,28 +236,34 @@ final class ForceUpdateUITests: XCTestCase {
     /// really is light or dark (so a mode that never switched can't pass).
     private func readable(_ mode: String) {
         let message = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'This version of'")).firstMatch
-        for (part, element) in [("title", app.staticTexts["Update needed"].firstMatch), ("message", message)] {
-            guard element.exists, let image = element.screenshot().image.cgImage else {
+        // 4.5 to 1 is the accessibility minimum for body text, 3 to 1 for a large title.
+        for (part, element, least) in [("title", app.staticTexts["Update needed"].firstMatch, 3.0), ("message", message, 4.5)] {
+            guard let light = luminance(element) else {
                 record("\(part) readable, \(mode)", false, "not on screen")
                 continue
-            }
-            var pixels = [UInt8](repeating: 0, count: image.width * image.height * 4)
-            CGContext(data: &pixels, width: image.width, height: image.height, bitsPerComponent: 8,
-                      bytesPerRow: image.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-                .draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-            func linear(_ value: UInt8) -> Double {
-                let c = Double(value) / 255
-                return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
-            }
-            let light = stride(from: 0, to: pixels.count, by: 4).map {
-                0.2126 * linear(pixels[$0]) + 0.7152 * linear(pixels[$0 + 1]) + 0.0722 * linear(pixels[$0 + 2])
             }
             let background = light[0]
             let contrast = light.map { (max($0, background) + 0.05) / (min($0, background) + 0.05) }.max() ?? 1
             let rightMode = mode.hasPrefix("dark") ? background < 0.2 : background > 0.8
-            record("\(part) readable, \(mode)", rightMode && contrast >= 3,
+            record("\(part) readable, \(mode)", rightMode && contrast >= least,
                    String(format: "background %.2f contrast %.1f", background, contrast))
+        }
+    }
+
+    /// Relative luminance of every pixel of [element] on screen, top left first.
+    private func luminance(_ element: XCUIElement) -> [Double]? {
+        guard element.exists, let image = element.screenshot().image.cgImage else { return nil }
+        var pixels = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        CGContext(data: &pixels, width: image.width, height: image.height, bitsPerComponent: 8,
+                  bytesPerRow: image.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            .draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let linear = (0 ... 255).map { value -> Double in
+            let c = Double(value) / 255
+            return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        return stride(from: 0, to: pixels.count, by: 4).map {
+            0.2126 * linear[Int(pixels[$0])] + 0.7152 * linear[Int(pixels[$0 + 1])] + 0.0722 * linear[Int(pixels[$0 + 2])]
         }
     }
 
