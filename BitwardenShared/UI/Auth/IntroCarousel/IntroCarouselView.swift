@@ -4,8 +4,7 @@ import SwiftUI
 
 // MARK: - IntroCarouselView
 
-/// A view that allows the user to swipe through the intro carousel and then proceed to creating an
-/// account or logging in.
+/// A view that allows the user to swipe through the intro carousel and then proceed to logging in.
 ///
 struct IntroCarouselView: View {
     // MARK: Properties
@@ -34,11 +33,7 @@ struct IntroCarouselView: View {
             .animation(.default, value: store.state.currentPageIndex)
 
             VStack(spacing: 12) {
-                AsyncButton(Localizations.createAccount) {
-                    await store.perform(.createAccount)
-                }
-                .buttonStyle(.primary())
-
+                // Edge IT Vault: sign-ups are off on vault.edgeitky.com, so "Create account" is not shown.
                 Button(Localizations.logIn) {
                     store.send(.logIn)
                 }

@@ -4,8 +4,7 @@ import SwiftUI
 
 // MARK: - LandingView
 
-/// A view that allows the user to input their email address to begin the login flow,
-/// or allows the user to navigate to the account creation flow.
+/// A view that allows the user to input their email address to begin the login flow.
 ///
 struct LandingView: View {
     // MARK: Properties
@@ -135,20 +134,8 @@ struct LandingView: View {
             .disabled(!store.state.isContinueButtonEnabled)
             .buttonStyle(.primary())
 
-            if !store.state.isCreateAccountButtonHidden {
-                HStack(spacing: 4) {
-                    Spacer()
-                    Text(Localizations.newAroundHere)
-                        .foregroundColor(SharedAsset.Colors.textSecondary.swiftUIColor)
-                    Button(Localizations.createAccount) {
-                        store.send(.createAccountPressed)
-                    }
-                    .accessibilityIdentifier("CreateAccountButton")
-                    .foregroundColor(SharedAsset.Colors.textInteraction.swiftUIColor)
-                    Spacer()
-                }
-                .styleGuide(.footnote)
-            }
+            // Edge IT Vault: sign-ups are off on vault.edgeitky.com, so "Create account" is never shown,
+            // even before the server settings have loaded.
 
             Button {
                 store.send(.showPreLoginSettings)
