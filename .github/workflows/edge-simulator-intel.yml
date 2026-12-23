@@ -1,0 +1,75 @@
+name: Intel simulator build
+
+# Edge IT Vault (iOS): the app built for the iOS Simulator on an Intel Mac, for signing in by hand on the test
+# Mac. No signing keys and no secrets.
+
+on:
+  push:
+    branches: [claude/project-thread-mi6pln]
+    paths: [.github/workflows/edge-simulator-intel.yml]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit or branch of the app to build"
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Intel simulator app
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      MINT_PATH: .mint/lib
+      MINT_LINK_PATH: .mint/bin
+    steps:
+      - name: Check out the app version to build
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || '082f3d9640bf5495580116a099b1bcd712884f46' }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Select Xcode
+        run: Scripts/edge/select-xcode.sh
+
+      - name: Cache Mint packages
+        id: mint-cache
+        uses: actions/cache@v5
+        with:
+          path: .mint
+          key: ${{ runner.os }}-mint-${{ hashFiles('Mintfile') }}
+
+      - name: Install tools
+        run: |
+          brew install mint
+          if [ "${{ steps.mint-cache.outputs.cache-hit }}" != "true" ]; then mint bootstrap; fi
+
+      - name: Generate Xcode projects
+        run: |
+          mint run xcodegen --spec project-bwk.yml
+          mint run xcodegen --spec project-pm.yml
+
+      - name: Build
+        run: |
+          mkdir -p build
+          xcrun xcodebuild build -workspace Bitwarden.xcworkspace -scheme Bitwarden -configuration Debug \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData \
+            -skipPackagePluginValidation -skipMacroValidation ONLY_ACTIVE_ARCH=NO ARCHS=x86_64 \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= > build/app.log 2>&1 || true
+          find build/DerivedData/SourcePackages/artifacts -maxdepth 4 -name '*simulator*' || true
+          grep -q "BUILD SUCCEEDED" build/app.log || { grep -E "error:|FAILED" build/app.log | head -30; tail -20 build/app.log; exit 1; }
+          APP=$(find build/DerivedData/Build/Products -maxdepth 2 -name 'Bitwarden.app' | head -1)
+          lipo -archs "$APP/Bitwarden"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' -c 'Print CFBundleVersion' -c 'Print MinimumOSVersion' "$APP/Info.plist"
+          ditto -c -k --keepParent "$APP" build/vault-simulator-intel.zip
+          shasum -a 256 build/vault-simulator-intel.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vault-simulator-intel
+          path: build/vault-simulator-intel.zip
+          retention-days: 7
