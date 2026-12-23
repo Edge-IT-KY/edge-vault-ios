@@ -23,6 +23,7 @@
 //        <dir>/<UUID>.mobileprovision, <dir>/profiles.json ({bundle id: UUID}) and <dir>/profile-ids.json
 //   node asc.mjs cleanup-signing <cert id> <profile-ids.json>
 //        deletes this run's profiles and revokes its distribution certificate (uploaded builds are not affected)
+//   node asc.mjs revoke-certs <id...>           -> revokes exactly these certificates (only with Jeff's yes)
 //   node asc.mjs revoke-dev-certs               -> revokes ALL development certificates (only with Jeff's yes; App Store
 //        and TestFlight builds are not affected, but a Mac that signs debug builds with one of them must make a new one)
 import crypto from 'node:crypto';
@@ -137,6 +138,18 @@ switch (cmd) {
       }
     }
     if (certId) { await api('DELETE', `/certificates/${certId}`); console.log(`revoked distribution certificate ${certId} made by this run`); }
+    break;
+  }
+  case 'revoke-certs': {
+    // Only the ids given by hand (Jeff's yes). Any unknown id stops the whole command before anything is revoked.
+    const ids = process.argv.slice(3);
+    const certs = await all('/certificates?limit=200&fields[certificates]=certificateType,name,serialNumber');
+    const found = ids.map((id) => certs.find((c) => c.id === id));
+    if (!ids.length || found.includes(undefined)) throw new Error(`revoke-certs: unknown or missing certificate id in "${ids.join(' ')}"; nothing revoked`);
+    for (const c of found) {
+      await api('DELETE', `/certificates/${c.id}`);
+      console.log(`revoked ${c.attributes.certificateType} certificate ${c.id}`);
+    }
     break;
   }
   case 'revoke-dev-certs': {

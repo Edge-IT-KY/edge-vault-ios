@@ -6,12 +6,13 @@ name: Safari app (Mac App Store)
 # Chrome and Edge). It is built here because this repo holds the App Store Connect API key secrets and the Xcode runner.
 #
 # Runs every morning and uploads only when the extension's main branch has a version App Store Connect does not have
-# yet. Pull requests that change it build and sign without uploading. Run it by hand: Actions > Safari app (Mac App Store) > Run workflow. It never submits anything for App Review.
+# yet. Pull requests that change it build the archive only: no certificates, signing or upload. Run it by hand: Actions > Safari app (Mac App Store) > Run workflow. It never submits anything for App Review.
 #
 # Signing, like the iOS TestFlight workflow: the archive is ad-hoc signed; this run then makes its own Mac App
 # Distribution and Mac Installer Distribution certificates and Mac App Store profiles through the API, exports the
 # signed .pkg, uploads it with altool, and deletes the profiles again. The certificates are kept: App Review rejects a
-# .pkg whose installer certificate was revoked (ITMS-90721); at the team limit the oldest one is revoked instead.
+# .pkg whose installer certificate was revoked (ITMS-90721). Nothing here revokes a certificate: at the team limit the
+# run fails, and revoking one is a person's decision.
 # Secrets: EDGE_APPLE_TEAM_ID, EDGE_ASC_KEY_ID, EDGE_ASC_ISSUER_ID, EDGE_ASC_KEY_P8 (same as edge-testflight.yml).
 
 on:
@@ -157,7 +158,7 @@ jobs:
           grep -q "ARCHIVE SUCCEEDED" build/archive.log
 
       - name: Make Mac App Store signing for this run
-        if: steps.check.outputs.skip != '1'
+        if: steps.check.outputs.skip != '1' && github.event_name != 'pull_request'
         env:
           ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
@@ -193,7 +194,7 @@ jobs:
           done
 
       - name: Export the signed .pkg
-        if: steps.check.outputs.skip != '1'
+        if: steps.check.outputs.skip != '1' && github.event_name != 'pull_request'
         env:
           TEAM: ${{ secrets.EDGE_APPLE_TEAM_ID }}
         run: |
