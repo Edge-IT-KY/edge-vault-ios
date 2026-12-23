@@ -9,8 +9,9 @@
 //   node mac.mjs app-id <bundle id>                 prints the App Store Connect app id, or nothing
 //   node mac.mjs uploaded <bundle id> <version>     prints "yes" if a build of that version is already in App Store Connect
 //   node mac.mjs create-cert <type> <csr> <out.cer> creates a MAC_APP_DISTRIBUTION or MAC_INSTALLER_DISTRIBUTION
-//                                                   certificate for this run; prints its id. If the team is at
-//                                                   Apple's limit for that type, revokes the oldest one and retries.
+//                                                   certificate for this run; prints its id. If Apple refuses (the
+//                                                   team is at its limit for that type) it fails. It never revokes a
+//                                                   certificate: a person decides that, in the Apple Developer portal.
 //   node mac.mjs make-profiles <app id> <cert id> <dir>
 //        Mac App Store profiles for the app and its extension: <dir>/<UUID>.provisionprofile, profiles.json, profile-ids.json
 //   node mac.mjs cleanup <profile-ids.json>         deletes this run's profiles. The certificates are KEPT: Apple
@@ -67,14 +68,11 @@ if (cmd) {
       try {
         r = await api('POST', '/certificates', body);
       } catch (e) {
-        // At the limit for this type: revoke the oldest one (its build was uploaded by an earlier run) and retry once.
-        const certs = (await all(`/certificates?filter[certificateType]=${type}&limit=200`))
-          .sort((a, b) => String(a.attributes.expirationDate).localeCompare(String(b.attributes.expirationDate)));
-        if (!certs.length) throw e;
-        console.error(`could not create ${type} (${String(e).slice(0, 200)}); revoking the oldest, ${certs[0].id} ` +
-          `(expires ${certs[0].attributes.expirationDate}), and retrying`);
-        await api('DELETE', `/certificates/${certs[0].id}`);
-        r = await api('POST', '/certificates', body);
+        if (e.status === 409) {
+          console.error(`::error::Apple will not issue another ${type} certificate. Nothing was revoked. Run the ` +
+            '"Apple certificates" workflow to list them; revoking one needs Jeff\'s OK (Docs/EDGE-APP-STORE.md).');
+        }
+        throw e;
       }
       fs.writeFileSync(outPath, Buffer.from(r.data.attributes.certificateContent, 'base64'));
       console.log(r.data.id);
