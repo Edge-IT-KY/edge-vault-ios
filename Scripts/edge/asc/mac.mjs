@@ -8,15 +8,17 @@
 //   node mac.mjs ensure-bundle-ids <app id>         registers <app id> and <app id>.extension for macOS if missing
 //   node mac.mjs app-id <bundle id>                 prints the App Store Connect app id, or nothing
 //   node mac.mjs uploaded <bundle id> <version>     prints "yes" if a build of that version is already in App Store Connect
-//   node mac.mjs create-cert <type> <csr> <out.cer> creates a MAC_APP_DISTRIBUTION or MAC_INSTALLER_DISTRIBUTION
-//                                                   certificate for this run; prints its id. If Apple refuses (the
-//                                                   team is at its limit for that type) it fails. It never revokes a
-//                                                   certificate: a person decides that, in the Apple Developer portal.
+//   node mac.mjs cert <type> <key.pem> <csr> <out.cer>
+//        writes the MAC_APP_DISTRIBUTION or MAC_INSTALLER_DISTRIBUTION certificate that belongs to the stored signing
+//        key and prints its id. A certificate the team already has for that key is reused; only when there is none
+//        (first run, or it is about to expire) is one created from <csr>. If Apple refuses (the team is at its limit
+//        for that type) it fails. It never revokes a certificate: a person decides that.
 //   node mac.mjs make-profiles <app id> <cert id> <dir>
 //        Mac App Store profiles for the app and its extension: <dir>/<UUID>.provisionprofile, profiles.json, profile-ids.json
 //   node mac.mjs cleanup <profile-ids.json>         deletes this run's profiles. The certificates are KEPT: Apple
 //        checks the installer certificate of a .pkg when it is submitted for review, and rejects the build
 //        (ITMS-90721 Certificate Revoked) if it was revoked after the upload.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { api, all } from './lib.mjs';
 
@@ -25,6 +27,35 @@ export const TARGETS = [
   ['.extension', 'Edge IT Vault Safari Extension'],
 ];
 const CERT_TYPES = new Set(['MAC_APP_DISTRIBUTION', 'MAC_INSTALLER_DISTRIBUTION']);
+// A certificate this close to expiring is not reused.
+const EXPIRY_MARGIN_MS = 7 * 24 * 60 * 60 * 1000;
+
+const spki = (publicKey) => publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
+
+// The newest still-valid certificate of this type whose public key belongs to our private key, or undefined.
+async function certFor(type, keyPath) {
+  const ours = spki(crypto.createPublicKey(fs.readFileSync(keyPath)));
+  const certs = await all(`/certificates?filter[certificateType]=${type}&limit=200`);
+  const usable = certs.filter(({ attributes: a }) => a.certificateType === type && a.certificateContent &&
+    Date.parse(a.expirationDate) - Date.now() > EXPIRY_MARGIN_MS &&
+    spki(new crypto.X509Certificate(Buffer.from(a.certificateContent, 'base64')).publicKey) === ours);
+  return usable.sort((a, b) => Date.parse(b.attributes.expirationDate) - Date.parse(a.attributes.expirationDate))[0];
+}
+
+async function createCert(type, csrPath) {
+  const csrContent = fs.readFileSync(csrPath, 'utf8').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const body = { data: { type: 'certificates', attributes: { certificateType: type, csrContent } } };
+  try {
+    return (await api('POST', '/certificates', body)).data;
+  } catch (e) {
+    if (e.status === 409) {
+      console.error(`::error::Apple will not issue another ${type} certificate, and none of the existing ones ` +
+        'belongs to the stored signing key. Nothing was revoked. Run the "Apple certificates" workflow to list them; ' +
+        'revoking one needs Jeff\'s OK (Docs/EDGE-APP-STORE.md).');
+    }
+    throw e;
+  }
+}
 
 
 async function appId(bundleId) {
@@ -59,23 +90,17 @@ if (cmd) {
       if (versions.some((v) => v.attributes.version === version)) console.log('yes');
       break;
     }
-    case 'create-cert': {
-      const [type, csrPath, outPath] = args;
+    case 'cert': {
+      const [type, keyPath, csrPath, outPath] = args;
       if (!CERT_TYPES.has(type)) throw new Error(`certificate type must be one of ${[...CERT_TYPES].join(', ')}`);
-      const csrContent = fs.readFileSync(csrPath, 'utf8').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
-      const body = { data: { type: 'certificates', attributes: { certificateType: type, csrContent } } };
-      let r;
-      try {
-        r = await api('POST', '/certificates', body);
-      } catch (e) {
-        if (e.status === 409) {
-          console.error(`::error::Apple will not issue another ${type} certificate. Nothing was revoked. Run the ` +
-            '"Apple certificates" workflow to list them; revoking one needs Jeff\'s OK (Docs/EDGE-APP-STORE.md).');
-        }
-        throw e;
+      let cert = await certFor(type, keyPath);
+      if (cert) console.error(`reusing ${type} certificate ${cert.id}, valid until ${cert.attributes.expirationDate}`);
+      else {
+        cert = await createCert(type, csrPath);
+        console.error(`created ${type} certificate ${cert.id}`);
       }
-      fs.writeFileSync(outPath, Buffer.from(r.data.attributes.certificateContent, 'base64'));
-      console.log(r.data.id);
+      fs.writeFileSync(outPath, Buffer.from(cert.attributes.certificateContent, 'base64'));
+      console.log(cert.id);
       break;
     }
     case 'make-profiles': {
@@ -109,7 +134,7 @@ if (cmd) {
       break;
     }
     default:
-      console.error('usage: mac.mjs ensure-bundle-ids <id> | app-id <id> | uploaded <id> <version> | create-cert <type> <csr> <out> | make-profiles <id> <cert> <dir> | cleanup <ids.json>');
+      console.error('usage: mac.mjs ensure-bundle-ids <id> | app-id <id> | uploaded <id> <version> | cert <type> <key> <csr> <out> | make-profiles <id> <cert> <dir> | cleanup <ids.json>');
       process.exit(2);
   }
 }
