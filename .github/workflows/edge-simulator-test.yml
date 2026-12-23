@@ -127,10 +127,20 @@ jobs:
               (while sleep 1; do
                 if [ -f /tmp/edge/appearance ]; then xcrun simctl ui "$UDID" appearance "$(cat /tmp/edge/appearance)"; rm -f /tmp/edge/appearance; fi
               done) & watcher=$!
-              TEST_RUNNER_APP_BUILD="$APP_BUILD" xcrun xcodebuild test \
-                -project harness/Scripts/edge/simulator/SimulatorTest.xcodeproj -scheme SimulatorTest \
-                -only-testing:SimulatorTest/ForceUpdateUITests/test_$name \
-                -destination "id=$UDID" -derivedDataPath build/TestData CODE_SIGN_IDENTITY=- >> build/test.log 2>&1 || code=1
+              # A slow simulator sometimes can't start an app at all. Only then the part runs once more; a check
+              # that failed is never repeated.
+              for try in 1 2; do
+                ok=1
+                TEST_RUNNER_APP_BUILD="$APP_BUILD" xcrun xcodebuild test \
+                  -project harness/Scripts/edge/simulator/SimulatorTest.xcodeproj -scheme SimulatorTest \
+                  -only-testing:SimulatorTest/ForceUpdateUITests/test_$name \
+                  -destination "id=$UDID" -derivedDataPath build/TestData CODE_SIGN_IDENTITY=- > build/part.log 2>&1 || ok=0
+                cat build/part.log >> build/test.log
+                [ $ok = 1 ] && break
+                grep -qE "Failed to (launch|terminate) com|does not have a process|Timed out while" build/part.log || break
+                [ $try = 1 ] && echo "RETRY | $name: the simulator could not start or stop an app" >> /tmp/edge/results.txt
+              done
+              [ $ok = 1 ] || code=1
               kill $watcher; wait $watcher 2>/dev/null
             done
             cat /tmp/edge/results.txt
