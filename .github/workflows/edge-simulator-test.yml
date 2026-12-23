@@ -1,7 +1,7 @@
 name: Simulator test
 
 # Edge IT Vault (iOS): builds the app for the iOS Simulator and checks that it opens, copes with a failing
-# network, and that the force-update screen blocks old builds. The real min.json is never changed: a proxy
+# network, never offers sign-up, and that the force-update screen blocks old builds. The real min.json is never changed: a proxy
 # answers for it, inside this job only. No signing keys and no secrets.
 
 on:
@@ -34,7 +34,7 @@ jobs:
       - name: Check out the app version to test
         uses: actions/checkout@v5
         with:
-          ref: ${{ inputs.ref || '2dfe2e2a0ae7422ee578f98ffcfc18c61ac19f2f' }}
+          ref: ${{ inputs.ref || '082f3d9640bf5495580116a099b1bcd712884f46' }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -112,22 +112,43 @@ jobs:
             xcrun simctl keychain "$UDID" add-root-cert /tmp/edge/ca/mitmproxy-ca-cert.pem
             xcrun simctl install "$UDID" "$APP"
             code=0
-            for mode in light dark; do
+            for part in "light firstLaunchOnline" "light firstLaunchOffline" "light forceUpdate" "light switchToDark" "dark darkMode"; do
+              read -r mode name <<< "$part"
+              if [[ $name = firstLaunch* ]]; then
+                xcrun simctl uninstall "$UDID" com.edgeitky.vault
+                xcrun simctl install "$UDID" "$APP"
+              fi
               xcrun simctl ui "$UDID" appearance $mode
               sleep 20
-              echo "simulator appearance is now: $(xcrun simctl ui "$UDID" appearance)"
-              [ $mode = light ] && only=test_forceUpdate || only=test_darkMode
-              TEST_RUNNER_APP_BUILD="$APP_BUILD" xcrun xcodebuild test \
-                -project harness/Scripts/edge/simulator/SimulatorTest.xcodeproj -scheme SimulatorTest \
-                -only-testing:SimulatorTest/ForceUpdateUITests/$only \
-                -destination "id=$UDID" -derivedDataPath build/TestData CODE_SIGN_IDENTITY=- >> build/test.log 2>&1 || code=1
+              echo "simulator appearance is now: $(xcrun simctl ui "$UDID" appearance)" >> /tmp/edge/results.txt
+              # XCTest can't stop an app that the test run before it left open.
+              xcrun simctl terminate "$UDID" com.edgeitky.vault 2> /dev/null
+              rm -f /tmp/edge/appearance
+              (while sleep 1; do
+                if [ -f /tmp/edge/appearance ]; then xcrun simctl ui "$UDID" appearance "$(cat /tmp/edge/appearance)"; rm -f /tmp/edge/appearance; fi
+              done) & watcher=$!
+              # A slow simulator sometimes can't start an app at all. Only then the part runs once more; a check
+              # that failed is never repeated.
+              for try in 1 2; do
+                ok=1
+                TEST_RUNNER_APP_BUILD="$APP_BUILD" xcrun xcodebuild test \
+                  -project harness/Scripts/edge/simulator/SimulatorTest.xcodeproj -scheme SimulatorTest \
+                  -only-testing:SimulatorTest/ForceUpdateUITests/test_$name \
+                  -destination "id=$UDID" -derivedDataPath build/TestData CODE_SIGN_IDENTITY=- > build/part.log 2>&1 || ok=0
+                cat build/part.log >> build/test.log
+                [ $ok = 1 ] && break
+                grep -qE "Failed to (launch|terminate) com|does not have a process|Timed out while" build/part.log || break
+                [ $try = 1 ] && echo "RETRY | $name: the simulator could not start or stop an app" >> /tmp/edge/results.txt
+              done
+              [ $ok = 1 ] || code=1
+              kill $watcher; wait $watcher 2>/dev/null
             done
             cat /tmp/edge/results.txt
             cat /tmp/edge/requests.log
             tail -5 /tmp/edge/mitm.log
             if [ $code -ne 0 ]; then failed=1; grep -E "error:|FAILED" build/test.log | head -20; fi
             for f in /tmp/edge/*.png; do
-              sips -s format jpeg -s formatOptions 55 -Z 760 "$f" --out "${f%.png}.jpg" > /dev/null
+              sips -s format jpeg -s formatOptions 60 -Z 1000 "$f" --out "${f%.png}.jpg" > /dev/null
               echo "SHOT ${kind// /_}-$(basename "$f" .png) $(base64 < "${f%.png}.jpg" | tr -d '\n')"
             done
             xcrun simctl shutdown "$UDID"
