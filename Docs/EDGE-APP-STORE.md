@@ -65,7 +65,7 @@ In `project-pm.yml` > `settings`:
   build the archive only: no certificates, signing or upload. Needs the macOS app record in App Store Connect once (Apps > + > New App >
   macOS, name "Edge IT Vault for Safari", bundle id `com.edgeitky.vault-safari`, SKU `edge-it-vault-safari`).
 - `Apple certificates` (`edge-apple-certs.yml`, Linux): lists certificates; can revoke development
-  certificates (Jeff's yes) or register a test iPhone.
+  certificates or certificates named by id (Jeff's yes), or register a test iPhone.
 
 ## Secrets (names only)
 
