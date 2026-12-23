@@ -19,7 +19,7 @@ settings:
   #   version; raise it after each App Store approval (an approved version takes no new builds).
   EDGE_VERSION: 0.3.8
   MARKETING_VERSION: 2026.11.2
-  CURRENT_PROJECT_VERSION: 307
+  CURRENT_PROJECT_VERSION: 308
 projectReferences:
   BitwardenKit:
     path: BitwardenKit.xcodeproj
