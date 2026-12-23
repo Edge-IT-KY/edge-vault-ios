@@ -86,15 +86,10 @@ jobs:
           KID: ${{ secrets.EDGE_ASC_KEY_ID }}
           ISS: ${{ secrets.EDGE_ASC_ISSUER_ID }}
           P8: ${{ secrets.EDGE_ASC_KEY_P8 }}
-          SIGNKEY: ${{ secrets.EDGE_MAC_SIGNING_KEY }}
         run: |
           for n in TEAM KID ISS P8; do
             if [ -z "${!n}" ]; then echo "::error::Missing App Store Connect secrets (see Docs/EDGE-APP-STORE.md)."; exit 1; fi
           done
-          # Pull requests don't sign, so they don't need the signing key.
-          if [ -z "$SIGNKEY" ] && [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
-            echo "::error::Missing secret EDGE_MAC_SIGNING_KEY (run Scripts/edge/Set-MacSigningKey.ps1, see Docs/EDGE-APP-STORE.md)."; exit 1
-          fi
 
       - name: Write API key
         env:
@@ -123,6 +118,16 @@ jobs:
             echo "App Store Connect already has $VERSION. Nothing to do."
             echo "### Safari app: $VERSION is already in App Store Connect, nothing uploaded" >> "$GITHUB_STEP_SUMMARY"
             echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Only when there is something to sign, so the daily run with nothing new stays green. Pull requests don't sign.
+      - name: Check the signing key is set
+        if: steps.check.outputs.skip != '1' && github.event_name != 'pull_request'
+        env:
+          SIGNKEY: ${{ secrets.EDGE_MAC_SIGNING_KEY }}
+        run: |
+          if [ -z "$SIGNKEY" ]; then
+            echo "::error::Missing secret EDGE_MAC_SIGNING_KEY (run Scripts/edge/Set-MacSigningKey.ps1, see Docs/EDGE-APP-STORE.md)."; exit 1
           fi
 
       - uses: actions/setup-node@v5
