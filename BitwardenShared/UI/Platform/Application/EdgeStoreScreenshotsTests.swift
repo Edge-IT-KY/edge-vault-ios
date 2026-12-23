@@ -60,7 +60,7 @@ class EdgeStoreScreenshotsTests: BitwardenTestCase {
         processor.state.generatorType = .password
         processor.state.generatedValue = "t7#Qm9v!Lr2zWx4@pKe8"
         let view = GeneratorView(store: Store(processor: processor))
-        try render(view, title: Localizations.generator, selectedTab: 2, name: "2-generator")
+        try render(view, title: Localizations.generator, selectedTab: 1, name: "2-generator")
     }
 
     /// The sign-in screen.
@@ -90,9 +90,9 @@ class EdgeStoreScreenshotsTests: BitwardenTestCase {
         let root: UIViewController
         if let selectedTab {
             let tabs = UITabBarController()
+            // No Send tab: the app hides it (0.2.0).
             let items: [(String, String)] = [
                 (Localizations.vaults, "lock.shield"),
-                (Localizations.send, "paperplane"),
                 (Localizations.generator, "arrow.triangle.2.circlepath"),
                 (Localizations.settings, "gearshape"),
             ]
