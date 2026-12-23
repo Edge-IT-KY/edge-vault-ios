@@ -5,6 +5,11 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.3.9 (2026-12-23), based on upstream v2026.11.0-bwpm
+
+- Safari (Mac) build reuses the same signing certificates on every run instead of making new ones.
+- No app changes. No TestFlight build is made for this version.
+
 ## 0.3.8 (2026-12-23), based on upstream v2026.11.0-bwpm
 
 - Safari (Mac) build workflow no longer revokes certificates on its own; pull request runs make no certificates.
