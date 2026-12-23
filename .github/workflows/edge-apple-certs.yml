@@ -33,6 +33,9 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
     steps:
       - uses: actions/checkout@v5
+      - name: Test the Safari signing helper
+        if: github.event_name == 'pull_request'
+        run: node --test Scripts/edge/asc/mac.test.mjs
       - name: List certificates
         env:
           ASC_KEY_P8: ${{ secrets.EDGE_ASC_KEY_P8 }}

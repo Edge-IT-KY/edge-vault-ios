@@ -57,17 +57,24 @@ In `project-pm.yml` > `settings`:
   `desktop.xcodeproj`, scheme `desktop`) wrapping `npm run build:prod:safari` (Manifest V2, same code as Chrome).
   Daily at 6:17 AM ET and by hand; uploads only when App Store Connect has no build of the extension's version yet
   (input `force` uploads anyway). Version = extension version; build = major*10000+minor*100+patch, then `.run number`.
-  Signs like TestFlight but for the Mac: this run's Mac App Distribution + Mac Installer Distribution certificates and
-  Mac App Store profiles, export to a signed .pkg, `altool -t macos`, then delete the profiles. The certificates are
-  kept (a revoked installer certificate gets the build rejected at review, ITMS-90721). Nothing revokes them
-  automatically: at the team limit the run fails with a 409 until a person frees a slot (Apple Developer portal >
-  Certificates, with Jeff's OK; never one that signed a build still to be reviewed). Pull requests that change it
-  build the archive only: no certificates, signing or upload. Needs the macOS app record in App Store Connect once (Apps > + > New App >
+  Signs with one stored private key (secret `EDGE_MAC_SIGNING_KEY`): `mac.mjs cert` reuses the Mac App Distribution
+  and Mac Installer Distribution certificates that belong to that key and creates them only on the first run or within
+  7 days of expiry (they last a year). Then Mac App Store profiles, export to a signed .pkg, `altool -t macos`, delete
+  the profiles. Nothing revokes a certificate (a revoked installer certificate gets the build rejected at review,
+  ITMS-90721). Creating one needs a free slot: the team allows two of each Mac type, and at the limit the run fails
+  with a 409 until a person frees one (`Apple certificates` workflow, input `revoke_cert_ids`, with Jeff's OK; never
+  one that signed a build still to be reviewed). A renewal may need a free slot too: the expiring certificate
+  may have to be revoked first. Pull requests that change the workflow build the archive only: no certificates, signing or
+  upload. Needs the macOS app record in App Store Connect once (Apps > + > New App >
   macOS, name "Edge IT Vault for Safari", bundle id `com.edgeitky.vault-safari`, SKU `edge-it-vault-safari`).
 - `Apple certificates` (`edge-apple-certs.yml`, Linux): lists certificates; can revoke development
   certificates or certificates named by id (Jeff's yes), or register a test iPhone.
 
 ## Secrets (names only)
+
+`EDGE_MAC_SIGNING_KEY` (Safari Mac app only): an RSA 2048 private key in PEM form, made and set by
+`Scripts/edge/Set-MacSigningKey.ps1` on Jeff's PC. No copy is kept; if it is lost or replaced, the next run needs one
+free certificate slot of each Mac type.
 
 `EDGE_APPLE_TEAM_ID`, `EDGE_ASC_KEY_ID`, `EDGE_ASC_ISSUER_ID`, `EDGE_ASC_KEY_P8`.
 Set by `Scripts/edge/Set-AppleSecrets.ps1` on Jeff's PC (reads the .p8 from Downloads, asks for the ids with
