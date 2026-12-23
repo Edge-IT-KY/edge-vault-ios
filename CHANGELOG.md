@@ -5,6 +5,13 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.3.7 (2026-12-23), based on upstream v2026.11.0-bwpm
+
+- New: the Simulator test also checks the welcome and sign-in screens, in portrait and landscape, and repeats a part once
+  when the simulator itself could not start or stop an app.
+- New: the "Intel simulator build" workflow builds the app for the simulator on an Intel Mac.
+- No app changes. No TestFlight build is made for this version.
+
 ## 0.3.6 (2026-12-22), based on upstream v2026.11.0-bwpm
 
 - App Store screenshots: the Send tab is gone from the vault and generator pictures, because the app no longer has it
