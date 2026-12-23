@@ -196,7 +196,12 @@ final class ForceUpdateUITests: XCTestCase {
     /// (the foldable's home button can do that), so coming back can't be tested.
     private func start(cold: Bool) -> Bool {
         if cold {
-            app.terminate()
+            // Stopping an app that is just starting or already stopped fails on a slow simulator.
+            if app.state != .notRunning {
+                sleep(2)
+                app.terminate()
+                _ = app.wait(for: .notRunning, timeout: 20)
+            }
             app.launch()
             return true
         } else {
