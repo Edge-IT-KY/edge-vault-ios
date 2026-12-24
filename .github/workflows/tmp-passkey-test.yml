@@ -1,0 +1,68 @@
+name: TEMP passkey ID tests
+
+# Temporary (removed before the pull request): runs PR 29's passkey ID tests on their own, with a stand-in for
+# the one SDK type they use, so they don't need the whole test build.
+
+on:
+  push:
+    branches: [claude/project-thread-wzhktz]
+    paths: [.github/workflows/tmp-passkey-test.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  passkey:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 1626ea3a032ba48b425521f8b3c60bee94c8047c
+          persist-credentials: false
+      - name: Run the tests
+        run: |
+          set -euo pipefail
+          Scripts/edge/select-xcode.sh
+          P="$RUNNER_TEMP/passkey"
+          mkdir -p "$P/Sources/BitwardenSdk" "$P/Sources/BitwardenShared" "$P/Tests/T"
+          F=BitwardenShared/Core/Autofill/Extensions/MakeCredentialResult+EdgeAAGUID
+          cp "$F.swift" "$P/Sources/BitwardenShared/"
+          cp "${F}Tests.swift" "$P/Tests/T/"
+          cat > "$P/Package.swift" <<'SWIFT'
+          // swift-tools-version:6.0
+          import PackageDescription
+          let package = Package(
+              name: "passkey", platforms: [.macOS(.v14)],
+              targets: [
+                  .target(name: "BitwardenSdk"),
+                  .target(name: "BitwardenShared", dependencies: ["BitwardenSdk"]),
+                  .testTarget(name: "T", dependencies: ["BitwardenShared", "BitwardenSdk"]),
+              ],
+              swiftLanguageModes: [.v5]
+          )
+          SWIFT
+          cat > "$P/Sources/BitwardenSdk/Stub.swift" <<'SWIFT'
+          import Foundation
+          public struct MakeCredentialResult {
+              public var authenticatorData: Data
+              public var attestationObject: Data
+              public init(authenticatorData: Data, attestationObject: Data) {
+                  self.authenticatorData = authenticatorData
+                  self.attestationObject = attestationObject
+              }
+          }
+          SWIFT
+          cat > "$P/Tests/T/Support.swift" <<'SWIFT'
+          import BitwardenSdk
+          import XCTest
+          typealias BitwardenTestCase = XCTestCase
+          extension MakeCredentialResult {
+              static func fixture(authenticatorData: Data, attestationObject: Data) -> MakeCredentialResult {
+                  .init(authenticatorData: authenticatorData, attestationObject: attestationObject)
+              }
+          }
+          SWIFT
+          # The extension is internal in the app; @testable in the test file reaches it.
+          cd "$P" && swift test 2>&1 | tee test.log
+          grep -E "Executed 4 tests, with 0 failures" test.log
