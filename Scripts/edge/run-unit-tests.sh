@@ -38,6 +38,8 @@ tail -60 "$LOG" | cut -c1-400
 
 encode() { sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}'; }
 
+echo "--- first test suite started:"; grep -m1 "Test Suite .* started at" "$LOG" || true
+
 grep -E "error:|✘|failed \(|\*\* TEST|Executed [0-9]+ tests" "$LOG" | grep -v "warning:" | tail -300 || true
 
 SUMMARY=$(grep -E "\*\* TEST|Executed [0-9]+ tests" "$LOG" | tail -5 | cut -c1-300)
