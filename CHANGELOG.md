@@ -5,6 +5,10 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.3.11 (2026-12-24), based on upstream v2026.11.0-bwpm
+
+- Passkeys created on iPhone and iPad now carry the Edge IT Vault provider ID.
+
 ## 0.3.10 (2026-12-23), based on upstream v2026.11.0-bwpm
 
 - Safari (Mac) build accepts the stored signing key even when it was saved from Windows PowerShell.
