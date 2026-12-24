@@ -77,14 +77,22 @@ jobs:
 
   unit-tests:
     # Runs the Password Manager tests on an iOS Simulator. Only when started by hand (Actions >
-    # Build > Run workflow): GitHub's free Mac runner runs out of memory building the test bundles
-    # (7 tries, 2026-12-20), so it can't gate pull requests. Jeff chose manual runs on 2026-12-20;
-    # switch runs-on to xcode-27-xlarge (paid) to make it reliable.
+    # Build > Run workflow), so it doesn't gate pull requests. Jeff chose manual runs on 2026-12-20.
+    # The two test plans run as separate jobs, each building only what it needs, because the standard
+    # runner (7 GB of memory) can't build all the test bundles at once.
     if: github.event_name == 'workflow_dispatch'
-    name: Unit tests
+    name: ${{ matrix.plan }} tests
     runs-on: xcode-27
-    # Build ~30-60 min plus the test plans on a standard runner (upstream uses a paid xlarge one).
+    # Build plus one test plan on a standard runner (upstream uses a paid xlarge one).
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - plan: Bitwarden-Unit # app, shared code and extensions
+            minutes: 80
+          - plan: Bitwarden-ViewInspector # SwiftUI view tests
+            minutes: 60
     env:
       MINT_PATH: .mint/lib
       MINT_LINK_PATH: .mint/bin
@@ -114,6 +122,15 @@ jobs:
           mint run xcodegen --spec project-bwk.yml
           mint run xcodegen --spec project-pm.yml
 
+      # Spotlight indexing the build output takes memory and processor time from the compiler.
+      - name: Turn off Spotlight indexing
+        run: sudo mdutil -a -i off
+
+      # Snapshot tests are disabled upstream. The simulator is booted only after the build.
+      - name: Build for testing
+        timeout-minutes: 200
+        run: Scripts/edge/build-for-testing.sh ${{ matrix.plan }}
+
       - name: Boot Simulator
         id: boot-simulator
         uses: ./.github/actions/boot-simulator
@@ -121,33 +138,16 @@ jobs:
           simulator-name: "iPhone 18 Pro"
           simulator-version: "27.0"
 
-      # The full Default plan on one standard runner took 1 h 45 min and twice hung or lost the
-      # runner, so the plans run one after the other. Unit = app, shared code and extensions;
-      # ViewInspector = SwiftUI view tests. Snapshot tests are disabled upstream.
-      - name: Build for testing
-        id: build-for-testing
-        timeout-minutes: 150
-        env:
-          SIMULATOR_ID: ${{ steps.boot-simulator.outputs.simulator-id }}
-        run: Scripts/edge/build-for-testing.sh
-
-      - name: Run unit tests (Unit plan)
+      - name: Run tests
         timeout-minutes: 100
         env:
           SIMULATOR_ID: ${{ steps.boot-simulator.outputs.simulator-id }}
-        run: Scripts/edge/run-unit-tests.sh Bitwarden-Unit 80
-
-      - name: Run view tests (ViewInspector plan)
-        if: steps.build-for-testing.outcome == 'success' && (success() || failure())
-        timeout-minutes: 70
-        env:
-          SIMULATOR_ID: ${{ steps.boot-simulator.outputs.simulator-id }}
-        run: Scripts/edge/run-unit-tests.sh Bitwarden-ViewInspector 60
+        run: Scripts/edge/run-unit-tests.sh ${{ matrix.plan }} ${{ matrix.minutes }}
 
       - name: Upload test log
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: unit-test-log
+          name: test-log-${{ matrix.plan }}
           path: build/xcodebuild-test-*.log
           retention-days: 14
