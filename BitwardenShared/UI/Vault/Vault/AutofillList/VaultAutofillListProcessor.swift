@@ -744,7 +744,7 @@ extension VaultAutofillListProcessor {
                     relyingParty: credentialIdentity.relyingPartyIdentifier,
                     clientDataHash: request.clientDataHash,
                     credentialID: createdCredential.credentialId,
-                    attestationObject: createdCredential.attestationObject,
+                    attestationObject: createdCredential.edgeAttestationObject,
                 ),
             )
         } catch {
