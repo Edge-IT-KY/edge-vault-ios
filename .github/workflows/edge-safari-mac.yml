@@ -177,8 +177,13 @@ jobs:
           SIGNKEY: ${{ secrets.EDGE_MAC_SIGNING_KEY }}
         run: |
           S="$RUNNER_TEMP/asc/signing"; mkdir -p "$S"
-          (umask 077; printf '%s\n' "$SIGNKEY" | tr -d '\r' > "$S/signing.key")
-          /usr/bin/openssl rsa -in "$S/signing.key" -check -noout >/dev/null 2>&1 || { echo "::error::EDGE_MAC_SIGNING_KEY is not an RSA private key in PEM form."; exit 1; }
+          # Windows PowerShell can put a byte order mark and CR line ends on what it pipes into gh.
+          (umask 077; printf '%s\n' "${SIGNKEY#$'\xEF\xBB\xBF'}" | tr -d '\r' > "$S/signing.key")
+          if ! /usr/bin/openssl rsa -in "$S/signing.key" -check -noout >/dev/null 2>&1; then
+            # The shape only: nothing of the key itself is printed.
+            echo "lines: $(wc -l < "$S/signing.key"), bytes: $(wc -c < "$S/signing.key"), BEGIN lines: $(grep -c '^-----BEGIN PRIVATE KEY-----$' "$S/signing.key"), END lines: $(grep -c '^-----END PRIVATE KEY-----$' "$S/signing.key")"
+            echo "::error::EDGE_MAC_SIGNING_KEY is not an RSA private key in PEM form."; exit 1
+          fi
           /usr/bin/openssl req -new -key "$S/signing.key" -subj "/CN=Edge IT Vault Safari CI/O=Edge IT/C=US" -out "$S/signing.csr"
           pw=$(/usr/bin/openssl rand -hex 16)
           kc="$RUNNER_TEMP/asc/edge-safari.keychain-db"
