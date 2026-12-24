@@ -168,12 +168,12 @@ class LandingProcessorTests: BitwardenTestCase { // swiftlint:disable:this type_
         XCTAssertFalse(subject.state.isCreateAccountButtonHidden)
     }
 
-    /// `perform(.appeared)` with no pre-auth URLs defaults the region and URLs to the US environment.
+    /// `perform(.appeared)` with no pre-auth URLs defaults the region and URLs to the Edge IT server.
     @MainActor
     func test_perform_appeared_loadsRegion_noPreAuthUrls() async {
         await subject.perform(.appeared)
-        XCTAssertEqual(subject.state.region, .unitedStates)
-        XCTAssertEqual(environmentService.setPreAuthEnvironmentURLsData, .defaultUS)
+        XCTAssertEqual(subject.state.region, .selfHosted)
+        XCTAssertEqual(environmentService.setPreAuthEnvironmentURLsData, .edgeITVault)
     }
 
     /// `perform(.appeared)` with EU pre-auth URLs sets the state to the EU region and sets the

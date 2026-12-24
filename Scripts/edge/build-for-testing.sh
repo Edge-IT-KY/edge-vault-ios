@@ -8,6 +8,8 @@
 # memory (the build hung, or the runner lost contact with GitHub), so this builds only the plan's
 # targets, for any simulator (none is booted yet; a booted one takes memory from the compiler),
 # without the code index, coverage or separate debug symbol files, and with -jobs 2.
+# The app is signed "to run locally" (no certificate): with signing off it has no app group or
+# keychain entitlement, and the tests that open the database or keychain crash or fail.
 # Every 5 minutes it prints how far the build is, so a slow build can be told from a hung one.
 set -uo pipefail
 PLAN="$1"
@@ -32,7 +34,7 @@ xcrun xcodebuild build-for-testing \
   -enableCodeCoverage NO \
   ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
   COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf \
-  CODE_SIGNING_ALLOWED=NO \
+  CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= \
   > "$LOG" 2>&1
 STATUS=$?
 kill "$HEARTBEAT_PID" 2>/dev/null || true
