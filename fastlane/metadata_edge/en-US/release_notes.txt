@@ -1,3 +1,2 @@
-- If your version of the app is too old, it now tells you and takes you to the App Store to update.
-- The welcome and sign-in screens no longer show "Create account". Edge IT sets up accounts for its clients.
+- Passkeys now carry Edge IT Vault's own provider ID.
 - Fixes and updates.
