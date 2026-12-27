@@ -11,6 +11,9 @@ client compatibility, and must go up after each App Store approval; the App Stor
 ## CI only (2026-12-27, force update check)
 
 - The Force update workflow now fails, and leaves the published minimum unchanged, when it cannot read the live build. No app change.
+## CI only (2026-12-27, simulator workflows)
+
+- The two simulator workflows are now manual only; removed an old branch trigger and pinned commit. No app change.
 
 ## 0.3.12 (2026-12-24), based on upstream v2026.11.0-bwpm
 
