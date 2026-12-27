@@ -5,6 +5,10 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## CI only (2026-12-27, force update check)
+
+- The Force update workflow now fails, and leaves the published minimum unchanged, when it cannot read the live build. No app change.
+
 ## 0.3.12 (2026-12-24), based on upstream v2026.11.0-bwpm
 
 - App version (`MARKETING_VERSION`) raised from 2026.11.2 to 2026.11.3, because Apple takes no more builds for 2026.11.2. No app changes.

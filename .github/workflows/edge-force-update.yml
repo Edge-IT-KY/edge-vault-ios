@@ -8,6 +8,7 @@ name: Force update
 #
 # It is OFF until the repository variable EDGE_FORCE_UPDATE is set to `on` (Settings > Variables > Actions). While it
 # is not `on`, min_build is 0 (nobody is blocked) and the file only records the live build.
+# If App Store Connect cannot be read while it is `on`, the run fails and min.json is left as it is.
 on:
   schedule:
     - cron: "7,37 * * * *"
@@ -40,7 +41,14 @@ jobs:
 
       - name: Live build from App Store Connect
         id: live
-        run: echo "build=$(node Scripts/edge/asc/live-build.mjs com.edgeitky.vault IOS)" >> "$GITHUB_OUTPUT"
+        run: |
+          if ! BUILD=$(node Scripts/edge/asc/live-build.mjs com.edgeitky.vault IOS); then
+            if [ "$SWITCH" = "on" ]; then
+              echo "::error::Could not read the live build; min.json is left unchanged."; exit 1
+            fi
+            BUILD=0
+          fi
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
 
       - name: Remove the API key
         if: always()
