@@ -8,9 +8,11 @@ client compatibility, and must go up after each App Store approval; the App Stor
 ## CI only (2026-12-27, store screenshots)
 
 - The store screenshots branch is updated only from main. No app change.
+
 ## CI only (2026-12-27, force update check)
 
 - The Force update workflow now fails, and leaves the published minimum unchanged, when it cannot read the live build. No app change.
+
 ## CI only (2026-12-27, simulator workflows)
 
 - The two simulator workflows are now manual only; removed an old branch trigger and pinned commit. No app change.
