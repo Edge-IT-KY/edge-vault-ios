@@ -4,9 +4,6 @@ name: Intel simulator build
 # Mac. No signing keys and no secrets.
 
 on:
-  push:
-    branches: [claude/project-thread-mi6pln]
-    paths: [.github/workflows/edge-simulator-intel.yml]
   workflow_dispatch:
     inputs:
       ref:
@@ -29,7 +26,7 @@ jobs:
       - name: Check out the app version to build
         uses: actions/checkout@v5
         with:
-          ref: ${{ inputs.ref || '082f3d9640bf5495580116a099b1bcd712884f46' }}
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
           persist-credentials: false
 
