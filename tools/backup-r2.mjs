@@ -66,13 +66,18 @@ async function put(key, file, type) {
     }
   }
 }
+// Returns null only when the object is not there. Any other failure is retried, then stops the run.
 async function get(key) {
   const f = join(tmp, "get-" + key.replace(/[^a-z0-9.]/gi, "_"));
-  try {
-    await run(WR, ["r2", "object", "get", `${BUCKET}/${key}`, "--file", f, "--remote"], { env });
-    return readFileSync(f, "utf8");
-  } catch {
-    return null;
+  for (let i = 1; i <= 3; i++) {
+    try {
+      await run(WR, ["r2", "object", "get", `${BUCKET}/${key}`, "--file", f, "--remote"], { env });
+      return readFileSync(f, "utf8");
+    } catch (e) {
+      if (/specified key does not exist/i.test(e.stderr)) return null;
+      if (i === 3) throw new Error(`download failed for ${key}: ${e.stderr || e.message}`);
+      await new Promise((r) => setTimeout(r, 2000 * i));
+    }
   }
 }
 
