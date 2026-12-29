@@ -8,6 +8,7 @@ client compatibility, and must go up after each App Store approval; the App Stor
 ## 0.3.13 (2026-12-29), based on upstream v2026.11.0-bwpm
 
 - California age signal: where Apple says it is required (Civil Code 1798.500-.505), the app asks once at launch for an age range. The range stays on the device, is not sent anywhere and changes nothing yet. Main app only. No Android or extension change.
+- App version 2026.11.4 (2026.11.3 is approved, so Apple takes no new builds of it).
 
 ## Test builds only (2026-12-29, demo sign-in)
 
