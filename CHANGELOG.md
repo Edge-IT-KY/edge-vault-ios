@@ -5,6 +5,10 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.3.13 (2026-12-29), based on upstream v2026.11.0-bwpm
+
+- California age signal: where Apple says it is required (Civil Code 1798.500-.505), the app asks once at launch for an age range. The range stays on the device, is not sent anywhere and changes nothing yet. Main app only. No Android or extension change.
+
 ## Test builds only (2026-12-29, demo sign-in)
 
 - A test build made by hand has a "Use demo account" button (Docs/TEST-BUILD.md). TestFlight and App Store builds do not contain it, and CI fails if they do. No app change for users.

@@ -72,6 +72,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             isStartingUp = false
             await forceUpdate.check(in: windowScene)
 
+            // Edge IT: a task of its own, so an incoming link doesn't wait for Apple's age sheet.
+            if #available(iOS 26.2, *) {
+                Task { await EdgeAgeSignal.request(from: rootViewController) }
+            }
+
             if let userActivity = connectionOptions.userActivities.first,
                userActivity.activityType == NSUserActivityTypeBrowsingWeb,
                let incomingURL = userActivity.webpageURL {
