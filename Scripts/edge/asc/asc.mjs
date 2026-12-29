@@ -18,9 +18,8 @@
 //        development and re-signed for the App Store at export)
 //   node asc.mjs create-dist-cert <csr.pem> <out.cer>
 //        creates an Apple Distribution certificate for this run from a CSR; prints its id
-//   node asc.mjs make-profiles <base id> <cert id> <dir> [adhoc]
-//        creates App Store profiles (no devices needed), or with "adhoc" ad hoc profiles for the team's
-//        registered iPhones (test builds), for the app and its extensions, writes
+//   node asc.mjs make-profiles <base id> <cert id> <dir>
+//        creates App Store profiles (no devices needed) for the app and its extensions, writes
 //        <dir>/<UUID>.mobileprovision, <dir>/profiles.json ({bundle id: UUID}) and <dir>/profile-ids.json
 //   node asc.mjs cleanup-signing <cert id> <profile-ids.json>
 //        deletes this run's profiles and revokes its distribution certificate (uploaded builds are not affected)
@@ -111,14 +110,7 @@ switch (cmd) {
     break;
   }
   case 'make-profiles': {
-    const [, base, certId, dir, kind] = process.argv.slice(2);
-    let devices;
-    if (kind === 'adhoc') {
-      const list = await all('/devices?limit=200&fields[devices]=platform,status,deviceClass');
-      devices = list.filter((d) => d.attributes.status === 'ENABLED' && ['IPHONE', 'IPAD'].includes(d.attributes.deviceClass))
-        .map((d) => ({ type: 'devices', id: d.id }));
-      if (!devices.length) throw new Error('no registered iPhone or iPad: add one with the Apple certificates workflow (device_name, device_udid)');
-    }
+    const [, base, certId, dir] = process.argv.slice(2);
     const ids = await all('/bundleIds?limit=200&fields[bundleIds]=identifier');
     const map = {}, made = [];
     const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12);
@@ -127,8 +119,8 @@ switch (cmd) {
       const b = ids.find((x) => x.attributes.identifier === identifier);
       if (!b) throw new Error(`bundle id ${identifier} is not registered`);
       const r = await api('POST', '/profiles', { data: { type: 'profiles',
-        attributes: { name: `Edge IT Vault CI ${identifier} ${stamp}`, profileType: devices ? 'IOS_APP_ADHOC' : 'IOS_APP_STORE' },
-        relationships: { bundleId: { data: { type: 'bundleIds', id: b.id } }, certificates: { data: [{ type: 'certificates', id: certId }] }, ...(devices && { devices: { data: devices } }) } } });
+        attributes: { name: `Edge IT Vault CI ${identifier} ${stamp}`, profileType: 'IOS_APP_STORE' },
+        relationships: { bundleId: { data: { type: 'bundleIds', id: b.id } }, certificates: { data: [{ type: 'certificates', id: certId }] } } } });
       const uuid = r.data.attributes.uuid;
       fs.writeFileSync(`${dir}/${uuid}.mobileprovision`, Buffer.from(r.data.attributes.profileContent, 'base64'));
       map[identifier] = uuid; made.push(r.data.id);

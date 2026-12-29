@@ -8,11 +8,9 @@ No sign-in is in the app, this repo or CI; this repo is public.
 
 ## Get it
 
-1. The iPhone must be a registered test device, once: Actions > **Apple certificates** > Run workflow with
-   `device_name` and `device_udid` (`pymobiledevice3 usbmux list` shows the UDID).
-2. Actions > **Test build** > Run workflow. Download the `edge-it-vault-ios-test-ipa` artifact (kept 3 days).
-   Anyone signed in to GitHub can download it. It holds no sign-in, but its profile lists the registered
-   devices' UDIDs.
+This repo is public, so it has no workflow that publishes a test build: the file would be downloadable
+here and lists the registered phones' ids. The Mobile App Development project builds it from a private
+repo; ask there for the current `edge-it-vault-ios-test-ipa`. The iPhone must be a registered test device.
 
 It has the store app's bundle id, so it replaces a TestFlight or App Store install on that phone. To go
 back, delete it and install from TestFlight again.
@@ -33,10 +31,3 @@ only when the vault unlocks with the master password. It is not in AutoFill or t
 
 The Keychain keeps the sign-in after logging out. Deleting the app does not clear it at once; the next
 fresh install clears it on first launch, so push the file again.
-
-## After testing
-
-The workflow keeps the run's distribution certificate, because an ad hoc app stops opening when its
-certificate is revoked. Its id is in the run summary. When testing is done, revoke it: **Apple
-certificates** > `revoke_cert_ids` (needs Jeff's OK). The team has a small limit of distribution
-certificates, so don't let them pile up: a full limit also stops the TestFlight build.
