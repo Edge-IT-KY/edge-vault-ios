@@ -134,6 +134,14 @@ struct LandingView: View {
             .disabled(!store.state.isContinueButtonEnabled)
             .buttonStyle(.primary())
 
+            #if DEMO_SIGNIN
+            DemoSignInButton { account in
+                DemoSignIn.isSignInPending = true
+                store.send(.emailChanged(account.email))
+                await store.perform(.continuePressed)
+            }
+            #endif
+
             // Edge IT Vault: sign-ups are off on vault.edgeitky.com, so "Create account" is never shown,
             // even before the server settings have loaded.
 

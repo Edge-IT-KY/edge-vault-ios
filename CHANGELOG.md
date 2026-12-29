@@ -5,6 +5,10 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## Test builds only (2026-12-29, demo sign-in)
+
+- A test build made by hand has a "Use demo account" button (Docs/TEST-BUILD.md). TestFlight and App Store builds do not contain it, and CI fails if they do. No app change for users.
+
 ## CI only (2026-12-27, store screenshots)
 
 - The store screenshots branch is updated only from main. No app change.

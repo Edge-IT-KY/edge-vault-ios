@@ -99,6 +99,17 @@ struct VaultUnlockView: View {
                     .buttonStyle(.primary(shouldFillWidth: true))
                     .accessibilityIdentifier("UnlockVaultButton")
                 }
+                #if DEMO_SIGNIN
+                // The demo password only fits the password field of the demo account itself.
+                if store.state.shouldShowPasswordOrPinFields,
+                   store.state.unlockMethod == .password,
+                   !store.state.isInAppExtension {
+                    DemoSignInButton(email: store.state.email) { account in
+                        store.send(.masterPasswordChanged(account.password))
+                        await store.perform(.unlockVault)
+                    }
+                }
+                #endif
             }
         }
         .scrollView()

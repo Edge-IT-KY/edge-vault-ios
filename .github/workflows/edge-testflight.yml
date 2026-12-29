@@ -219,6 +219,10 @@ jobs:
           # Show the signed entitlements of the app, for checking
           tmp=$(mktemp -d); unzip -q "$ipa" -d "$tmp"; codesign -d --entitlements - "$tmp"/Payload/*.app 2>/dev/null | head -60 || true
 
+      - name: Check there is no demo sign-in
+        # Never upload a build with the test builds' "Use demo account" button or file sharing.
+        run: Scripts/edge/check-demo-signin.sh absent "$IPA"
+
       - name: Upload to App Store Connect
         if: env.UPLOAD == 'true'
         env:
