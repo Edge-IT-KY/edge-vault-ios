@@ -36,6 +36,14 @@ struct LoginView: View {
         }
         .task {
             await store.perform(.appeared)
+            #if DEMO_SIGNIN
+            // Sign in if the landing screen's demo button opened this screen.
+            let isPending = DemoSignIn.isSignInPending
+            DemoSignIn.isSignInPending = false
+            if isPending, let account = DemoSignIn.account(), account.matches(store.state.username) {
+                await demoSignIn(account)
+            }
+            #endif
         }
     }
 
@@ -82,6 +90,10 @@ struct LoginView: View {
             }
             .accessibilityIdentifier("LogInWithMasterPasswordButton")
             .buttonStyle(.primary())
+
+            #if DEMO_SIGNIN
+            DemoSignInButton(email: store.state.username, action: demoSignIn)
+            #endif
 
             if store.state.isLoginWithDeviceVisible {
                 Button {
@@ -131,6 +143,14 @@ struct LoginView: View {
         .frame(maxWidth: .infinity, alignment: .center)
         .styleGuide(.footnote)
     }
+
+    #if DEMO_SIGNIN
+    /// Test builds: fills in the demo account's password and logs in.
+    private func demoSignIn(_ account: DemoSignIn.Account) async {
+        store.send(.masterPasswordChanged(account.password))
+        await store.perform(.loginWithMasterPasswordPressed)
+    }
+    #endif
 }
 
 // MARK: - Previews

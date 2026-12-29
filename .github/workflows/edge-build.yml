@@ -67,6 +67,27 @@ jobs:
             | tee build/xcodebuild.log | grep -E "error:|warning: .*Edge|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build/xcodebuild.log
 
+      - name: Check there is no demo sign-in
+        run: Scripts/edge/check-demo-signin.sh absent build/DerivedData/Build/Products/Debug-iphonesimulator/Bitwarden.app
+
+      # Compiles the test-build code (Docs/TEST-BUILD.md), and proves the check above can see it.
+      - name: Build with the demo sign-in
+        run: |
+          set -o pipefail
+          plutil -insert UIFileSharingEnabled -bool YES Bitwarden/Application/Support/Info.plist
+          xcrun xcodebuild build \
+            -workspace Bitwarden.xcworkspace \
+            -scheme Bitwarden \
+            -configuration Debug \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/DerivedData \
+            -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            EDGE_DEMO_FLAGS=DEMO_SIGNIN \
+            | tee build/xcodebuild.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build/xcodebuild.log
+          Scripts/edge/check-demo-signin.sh present build/DerivedData/Build/Products/Debug-iphonesimulator/Bitwarden.app
+
       - name: Upload build log
         if: failure()
         uses: actions/upload-artifact@v5

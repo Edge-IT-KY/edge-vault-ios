@@ -102,3 +102,6 @@ __pycache__/
 
 # MobileBuildMCP
 .mobilebuildmcp/*.local.yaml
+
+# Edge IT: the test builds' sign-in (Docs/TEST-BUILD.md). Never commit it.
+demo-account.json
