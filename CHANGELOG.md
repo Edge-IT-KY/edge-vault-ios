@@ -5,6 +5,10 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.3.14 (2026-12-29), based on upstream v2026.11.0-bwpm
+
+- New build number only, for the first upload with Apple-managed signing. No app change.
+
 ## CI only (2026-12-29, iPhone signing)
 
 - The TestFlight build now uses Apple-managed (cloud) signing, like Edge IT's other iPhone apps. It no longer creates a distribution certificate for each run and revokes it afterwards, so Apple stops sending "certificate revoked" emails. No app change.
