@@ -5,6 +5,10 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## CI only (2026-12-29, iPhone signing)
+
+- The TestFlight build now uses Apple-managed (cloud) signing, like Edge IT's other iPhone apps. It no longer creates a distribution certificate for each run and revokes it afterwards, so Apple stops sending "certificate revoked" emails. No app change.
+
 ## 0.3.13 (2026-12-29), based on upstream v2026.11.0-bwpm
 
 - California age signal: where Apple says it is required (Civil Code 1798.500-.505), the app asks once at launch for an age range. The range stays on the device, is not sent anywhere and changes nothing yet. Main app only. No Android or extension change.
