@@ -32,12 +32,10 @@ In `project-pm.yml` > `settings`:
      record for `com.edgeitky.vault` yet.
   3. xcodegen, then `xcodebuild archive` signed ad hoc (with the app's entitlements). The Apple team has
      no registered iPhones, so Xcode automatic signing can't make development profiles; none are needed.
-  4. Makes this run's Apple Distribution certificate (CSR from openssl, `asc.mjs create-dist-cert`) and App
-     Store profiles for the five ids (`asc.mjs make-profiles`), imports them into a temporary keychain,
-     exports the .ipa with manual signing and uploads it with `xcrun altool --upload-app` and the API key.
-     (`xcodebuild -exportArchive` with the API key fails with "Authentication failed"; don't go back to it.)
-  5. Always: deletes the profiles, revokes the certificate (`asc.mjs cleanup-signing`), removes the keychain
-     and the key file. Uploaded builds are not affected.
+  4. Exports the .ipa with automatic signing and the API key (`-allowProvisioningUpdates`): Apple re-signs
+     with its cloud-managed distribution certificate and App Store profiles, as for Edge IT's other iPhone
+     apps. It checks the push and age range entitlements survived, then uploads with `xcrun altool --upload-app`.
+  5. Always: removes the key files. No run creates or revokes a certificate.
   The build shows up in TestFlight after Apple's processing (5-30 minutes).
 - Runner: `xcode-27` (GitHub-hosted, macOS 27 with Xcode 27), Xcode from `.xcode-version` or the newest of the same major version
   (`Scripts/edge/select-xcode.sh`).
