@@ -1,6 +1,7 @@
 # Second copy of the source in the Edge IT R2 bucket "edge-code-backups" (GitHub is the main copy).
 # Runs on every push to main and by hand: Actions > Back up to R2 > Run workflow.
-# Needs the repository secret CLOUDFLARE_API_TOKEN (Workers R2 Storage write); warns and skips without it.
+# Needs the secret CLOUDFLARE_API_TOKEN (Workers R2 Storage write) in the GitHub environment "apple-signing", limited to
+# main; warns and skips without it. Run it from main.
 name: Back up to R2
 
 on:
@@ -18,6 +19,9 @@ permissions:
 jobs:
   backup:
     runs-on: ubuntu-latest
+    environment:
+      name: apple-signing # release credentials; main only
+      deployment: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,7 +33,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::warning::No CLOUDFLARE_API_TOKEN secret in this repository: skipping the R2 backup."
+            echo "::warning::No CLOUDFLARE_API_TOKEN secret for this run: skipping the R2 backup."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
