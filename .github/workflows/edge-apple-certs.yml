@@ -26,16 +26,27 @@ permissions:
   contents: read
 
 jobs:
-  list:
+  test:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Test the Safari signing helper
+        run: node --test Scripts/edge/asc/mac.test.mjs
+
+  list:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment:
+      name: apple-signing # the signing secrets; see Docs/EDGE-APP-STORE.md
+      deployment: false
     env:
       ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
     steps:
       - uses: actions/checkout@v5
-      - name: Test the Safari signing helper
-        if: github.event_name == 'pull_request'
-        run: node --test Scripts/edge/asc/mac.test.mjs
       - name: List certificates
         env:
           ASC_KEY_P8: ${{ secrets.EDGE_ASC_KEY_P8 }}

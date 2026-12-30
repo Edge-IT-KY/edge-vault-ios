@@ -6,7 +6,9 @@ name: Safari app (Mac App Store)
 # Chrome and Edge). It is built here because this repo holds the App Store Connect API key secrets and the Xcode runner.
 #
 # Runs every morning and uploads only when the extension's main branch has a version App Store Connect does not have
-# yet. Pull requests that change it build the archive only: no certificates, signing or upload. Run it by hand: Actions > Safari app (Mac App Store) > Run workflow. It never submits anything for App Review.
+# yet. Run it by hand: Actions > Safari app (Mac App Store) > Run workflow, from main. It never submits anything for App Review.
+# Pull requests that change it, and runs with an extension_ref other than main, build the archive only: no secrets,
+# certificates, signing or upload.
 #
 # Signing: the archive is ad-hoc signed; this run then takes the team's Mac App Distribution and Mac Installer
 # Distribution certificates that belong to the stored signing key (secret EDGE_MAC_SIGNING_KEY), makes Mac App Store
@@ -55,7 +57,12 @@ jobs:
     name: Build and upload
     runs-on: xcode-27
     timeout-minutes: 120
+    # An empty name means no environment, so those runs get none of its secrets.
+    environment:
+      name: ${{ github.event_name != 'pull_request' && (inputs.extension_ref || 'main') == 'main' && 'apple-signing' || '' }}
+      deployment: false
     env:
+      SIGN: ${{ github.event_name != 'pull_request' && (inputs.extension_ref || 'main') == 'main' }}
       UPLOAD: ${{ github.event_name == 'schedule' || inputs.upload }}
       FORCE: ${{ inputs.force || false }}
     steps:
@@ -81,6 +88,7 @@ jobs:
           echo "Extension version $V, build $B"
 
       - name: Check secrets
+        if: env.SIGN == 'true'
         env:
           TEAM: ${{ secrets.EDGE_APPLE_TEAM_ID }}
           KID: ${{ secrets.EDGE_ASC_KEY_ID }}
@@ -92,6 +100,7 @@ jobs:
           done
 
       - name: Write API key
+        if: env.SIGN == 'true'
         env:
           KID: ${{ secrets.EDGE_ASC_KEY_ID }}
           P8: ${{ secrets.EDGE_ASC_KEY_P8 }}
@@ -104,6 +113,7 @@ jobs:
 
       - name: Register app ids, check what App Store Connect has
         id: check
+        if: env.SIGN == 'true'
         env:
           ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
@@ -120,9 +130,9 @@ jobs:
             echo "skip=1" >> "$GITHUB_OUTPUT"
           fi
 
-      # Only when there is something to sign, so the daily run with nothing new stays green. Pull requests don't sign.
+      # Only when there is something to sign, so the daily run with nothing new stays green.
       - name: Check the signing key is set
-        if: steps.check.outputs.skip != '1' && github.event_name != 'pull_request'
+        if: steps.check.outputs.skip != '1' && env.SIGN == 'true'
         env:
           SIGNKEY: ${{ secrets.EDGE_MAC_SIGNING_KEY }}
         run: |
@@ -170,7 +180,7 @@ jobs:
           grep -q "ARCHIVE SUCCEEDED" build/archive.log
 
       - name: Set up Mac App Store signing
-        if: steps.check.outputs.skip != '1' && github.event_name != 'pull_request'
+        if: steps.check.outputs.skip != '1' && env.SIGN == 'true'
         env:
           ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
@@ -214,7 +224,7 @@ jobs:
           done
 
       - name: Export the signed .pkg
-        if: steps.check.outputs.skip != '1' && github.event_name != 'pull_request'
+        if: steps.check.outputs.skip != '1' && env.SIGN == 'true'
         env:
           TEAM: ${{ secrets.EDGE_APPLE_TEAM_ID }}
         run: |
@@ -249,7 +259,7 @@ jobs:
           if [ -n "$app" ]; then codesign -dv --entitlements - "$app" 2>&1 | head -40 || true; fi
 
       - name: Upload to App Store Connect
-        if: steps.check.outputs.skip != '1' && env.UPLOAD == 'true'
+        if: steps.check.outputs.skip != '1' && env.SIGN == 'true' && env.UPLOAD == 'true'
         env:
           ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
@@ -269,7 +279,7 @@ jobs:
           retention-days: 30
 
       - name: Delete this run's profiles, keychain and key files (certificates stay valid for App Review)
-        if: always()
+        if: always() && env.SIGN == 'true'
         env:
           ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}

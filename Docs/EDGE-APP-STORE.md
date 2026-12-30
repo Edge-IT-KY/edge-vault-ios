@@ -25,7 +25,7 @@ In `project-pm.yml` > `settings`:
 ## Workflows
 
 - `Build` (`edge-build.yml`): every pull request and main. Simulator build, no signing, no secrets.
-- `TestFlight build` (`edge-testflight.yml`): Run workflow (input `upload`, default on) or tag `vX.Y.Z`.
+- `TestFlight build` (`edge-testflight.yml`): Run workflow from `main` (input `upload`, default on).
   1. Checks version numbers and secrets.
   2. `Scripts/edge/asc/asc.mjs` (no dependencies) checks the API key, registers the five bundle ids if
      missing, notes the team's development certificates, and stops early if App Store Connect has no app
@@ -69,6 +69,10 @@ In `project-pm.yml` > `settings`:
   certificates or certificates named by id (Jeff's yes), or register a test iPhone.
 
 ## Secrets (names only)
+
+All of them belong to the GitHub environment `apple-signing` (Settings > Environments), limited under "Deployment
+branches and tags" to the branch `main`. Jobs that need them name that environment, so run those workflows from
+`main`. Do not keep repository-level copies: any workflow run can read those.
 
 `EDGE_MAC_SIGNING_KEY` (Safari Mac app only): an RSA 2048 private key in PEM form, made and set by
 `Scripts/edge/Set-MacSigningKey.ps1` on Jeff's PC. No copy is kept; if it is lost or replaced, the next run needs one

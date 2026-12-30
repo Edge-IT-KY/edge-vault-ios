@@ -24,6 +24,9 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    environment:
+      name: apple-signing # the signing secrets; see Docs/EDGE-APP-STORE.md
+      deployment: false
     env:
       ASC_KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
