@@ -74,6 +74,8 @@ All of them belong to the GitHub environment `apple-signing` (Settings > Environ
 branches and tags" to the branch `main`. Jobs that need them name that environment, so run those workflows from
 `main`. Do not keep repository-level copies: any workflow run can read those.
 
+`CLOUDFLARE_API_TOKEN` (the `Back up to R2` workflow) belongs to the same environment.
+
 `EDGE_MAC_SIGNING_KEY` (Safari Mac app only): an RSA 2048 private key in PEM form, made and set by
 `Scripts/edge/Set-MacSigningKey.ps1` on Jeff's PC. No copy is kept; if it is lost or replaced, the next run needs one
 free certificate slot of each Mac type.
