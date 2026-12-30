@@ -200,6 +200,17 @@ jobs:
           echo "### Uploaded Edge IT Vault $EDGE_VERSION (build $BUILD_NUMBER, $MARKETING_VERSION) to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
           echo "It appears in TestFlight after Apple finishes processing (usually 5-30 minutes)." >> "$GITHUB_STEP_SUMMARY"
 
+      # Testers were getting an email for every build. A failure here never fails the upload.
+      - name: No TestFlight email for this build
+        if: env.UPLOAD == 'true'
+        continue-on-error: true
+        timeout-minutes: 12
+        env:
+          KEY_ID: ${{ secrets.EDGE_ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.EDGE_ASC_ISSUER_ID }}
+          KEY_P8: ${{ secrets.EDGE_ASC_KEY_P8 }}
+        run: node Scripts/edge/asc/testflight-quiet.mjs "$BUNDLE_ID" "$BUILD_NUMBER"
+
       - name: Upload artifacts
         if: always()
         uses: actions/upload-artifact@v5

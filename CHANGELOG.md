@@ -5,6 +5,10 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## CI only (2026-12-30, TestFlight emails)
+
+- A TestFlight upload now turns off "notify testers" for its build, so testers are not emailed for every build. No app change.
+
 ## 0.3.14 (2026-12-29), based on upstream v2026.11.0-bwpm
 
 - New build number only, for the first upload with Apple-managed signing. No app change.
