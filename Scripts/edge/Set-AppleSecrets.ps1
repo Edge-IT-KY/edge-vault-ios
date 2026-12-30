@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Stores the Apple signing details for Edge IT Vault (iOS) as GitHub repository secrets.
+  Stores the Apple signing details for Edge IT Vault (iOS) as GitHub secrets of the apple-signing environment.
 
 .DESCRIPTION
   Run once, on Jeff's PC, after creating an App Store Connect API key:
@@ -23,6 +23,8 @@
       Edge-IT-KY/edge-vault-ios through the GitHub CLI. Values go to gh on stdin, never on the
       command line, and are not printed.
 
+  The environment must exist first (Docs/EDGE-APP-STORE.md, "Secrets").
+
   Afterwards: attach the .p8 to a new item "Apple App Store Connect API key (Edge IT Vault CI)"
   in the Edge IT vault (with the Key ID and Issuer ID in the notes), then delete it from Downloads.
   Never commit it.
@@ -32,6 +34,7 @@
 [CmdletBinding()]
 param(
     [string]$Repo = 'Edge-IT-KY/edge-vault-ios',
+    [string]$EnvName = 'apple-signing',
     [string]$KeyFile
 )
 $ErrorActionPreference = 'Stop'
@@ -55,7 +58,7 @@ function Read-Masked([string]$Prompt) {
 }
 
 function Set-Secret([string]$Name, [string]$Value) {
-    $Value | gh secret set $Name --repo $Repo
+    $Value | gh secret set $Name --repo $Repo --env $EnvName
     if ($LASTEXITCODE -ne 0) { throw "gh could not set $Name" }
     Write-Host "  set $Name"
 }

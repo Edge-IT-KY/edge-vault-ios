@@ -24,8 +24,6 @@ on:
         description: "Upload to App Store Connect / TestFlight (off = build the .ipa only)"
         type: boolean
         default: true
-  push:
-    tags: ["v*"]
 
 concurrency:
   group: testflight
@@ -42,21 +40,20 @@ jobs:
     name: Build and upload
     runs-on: xcode-27
     timeout-minutes: 120
+    environment:
+      name: apple-signing # the signing secrets; see Docs/EDGE-APP-STORE.md
+      deployment: false
     env:
       MINT_PATH: .mint/lib
       MINT_LINK_PATH: .mint/bin
-      UPLOAD: ${{ github.event_name == 'push' || inputs.upload }}
+      UPLOAD: ${{ inputs.upload }}
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
 
       - name: Check version numbers and changelog
-        run: |
-          Scripts/edge/check-version.sh
-          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$(grep -E '^  EDGE_VERSION:' project-pm.yml | sed -E 's/.*: *//')" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match EDGE_VERSION"; exit 1
-          fi
+        run: Scripts/edge/check-version.sh
 
       - name: Check secrets
         env:
@@ -106,17 +103,11 @@ jobs:
       - name: Select Xcode
         run: Scripts/edge/select-xcode.sh
 
-      - name: Cache Mint packages
-        id: mint-cache
-        uses: actions/cache@v5
-        with:
-          path: .mint
-          key: ${{ runner.os }}-mint-${{ hashFiles('Mintfile') }}
-
+      # No Actions cache in a signed build: its tools are built fresh.
       - name: Install tools
         run: |
           brew install mint
-          if [ "${{ steps.mint-cache.outputs.cache-hit }}" != "true" ]; then mint bootstrap; fi
+          mint bootstrap
 
       - name: Prepare release settings
         run: |
