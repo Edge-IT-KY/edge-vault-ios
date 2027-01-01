@@ -32,7 +32,8 @@ public enum EdgeLockedSettings {
 
     /// The note shown instead of the session timeout choices.
     public static let sessionTimeoutNote =
-        "Set by Edge IT: Edge IT Vault locks after 15 minutes. Unlock it with your device’s lock or your master password."
+        "Set by Edge IT: Edge IT Vault locks after 15 minutes. "
+            + "Unlock it with your device’s lock or your master password."
 
     /// The note shown instead of the clear clipboard choices.
     public static let clearClipboardNote =
