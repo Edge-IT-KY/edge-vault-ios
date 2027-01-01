@@ -73,7 +73,7 @@ public class DefaultBiometricsService: BiometricsService {
         let authContext = suppliedContext ?? LAContext()
         do {
             let result = try await authContext.evaluatePolicy(
-                .deviceOwnerAuthenticationWithBiometrics,
+                .deviceOwnerAuthentication,
                 localizedReason: Localizations.useBiometricsToUnlock,
             )
             return result
@@ -96,7 +96,8 @@ public class DefaultBiometricsService: BiometricsService {
         case .faceID:
             return .faceID
         case .none:
-            return .none
+            // A passcode without Face ID or Touch ID can still unlock.
+            return .unknown
         case .opticID:
             return .opticID
         case .touchID:
@@ -112,10 +113,10 @@ public class DefaultBiometricsService: BiometricsService {
 
         let biometricAuthType = getBiometricAuthenticationType(context)
 
-        // Check if the device supports biometric authentication.
+        // Check if the device can verify its owner.
         if let biometricAuthType,
-           context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) {
-            // Biometrics are available and enrolled, permissions are undetermined or granted.
+           context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) {
+            // Biometrics or a passcode are set up.
             return .authorized(biometricAuthType)
         } else {
             guard let error else {
