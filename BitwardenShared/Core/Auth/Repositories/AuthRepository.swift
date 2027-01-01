@@ -1412,13 +1412,12 @@ extension DefaultAuthRepository: AuthRepository {
         return try await stateService.getActiveAccountId()
     }
 
-    /// Restores the biometric unlock keychain entry after a vault unlock when the
-    /// biometric preference is enabled. The preference survives logout but the keychain entry
-    /// is cleared; this rewrites the key so biometric unlock works without re-enabling in settings.
+    /// Turns on unlocking with the device lock after a vault unlock, and restores its keychain
+    /// entry after a logout.
     ///
     private func configureBiometricUnlockIfNeeded() async {
         do {
-            guard try await biometricsRepository.getBiometricUnlockStatus().isEnabled else { return }
+            guard case .available = try await biometricsRepository.getBiometricUnlockStatus() else { return }
             guard await !biometricsRepository.hasBiometricUnlockKey() else { return }
             let authKey = try await clientService.crypto().getUserEncryptionKey()
             try await biometricsRepository.restoreBiometricUnlockKey(authKey: authKey)

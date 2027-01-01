@@ -84,8 +84,9 @@ enum BitwardenKeychainItem: Equatable, KeychainItem {
              .unsuccessfulUnlockAttempts,
              .vaultTimeout:
             nil
-        case .biometrics,
-             .deviceAuthKey:
+        case .biometrics:
+            .userPresence
+        case .deviceAuthKey:
             .biometryCurrentSet
         }
     }
