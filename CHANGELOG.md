@@ -5,6 +5,10 @@ listed first, followed by the upstream Bitwarden release it is based on. The app
 (`MARKETING_VERSION`) stays at (or just above) the upstream number, because the server uses it to check
 client compatibility, and must go up after each App Store approval; the App Store build number is major*10000 + minor*100 + patch of the Edge IT version.
 
+## 0.3.17 (2027-01-01), based on upstream v2026.11.0-bwpm
+
+- Wording fix in Account security.
+
 ## 0.3.16 (2027-01-01), based on upstream v2026.11.0-bwpm
 
 - Unlock with the device’s own lock.
