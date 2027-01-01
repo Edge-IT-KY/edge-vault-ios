@@ -127,6 +127,7 @@ class AuthRepositoryTests: BitwardenTestCase { // swiftlint:disable:this type_bo
 
         biometricsRepository.getBiometricUnlockStatusReturnValue = .notAvailable
         biometricsRepository.getUserAuthKeyReturnValue = "UserAuthKey"
+        biometricsRepository.hasBiometricUnlockKeyReturnValue = false
         clientService.mockAuth.hashPasswordReturnValue = "hash password"
         clientService.mockAuth.makeRegisterKeysReturnValue = RegisterKeyResponse(
             masterPasswordHash: "masterPasswordHash",
@@ -3508,6 +3509,22 @@ class AuthRepositoryTests: BitwardenTestCase { // swiftlint:disable:this type_bo
         try await subject.unlockVaultWithPassword(password: "password")
 
         XCTAssertFalse(biometricsRepository.restoreBiometricUnlockKeyCalled)
+    }
+
+    /// `unlockVaultWithPIN` turns on unlocking with the device lock when it wasn't on yet.
+    func test_unlockVaultWithPIN_turnsOnDeviceUnlock() async throws {
+        let account = Account.fixture()
+        stateService.activeAccount = account
+        stateService.accountCryptographicStates = [
+            "1": .fixtureV2(),
+        ]
+        stateService.pinProtectedUserKeyEnvelopeValue[account.profile.userId] = "pinProtectedUserKeyEnvelope"
+        biometricsRepository.getBiometricUnlockStatusReturnValue = .available(.unknown, enabled: false)
+        clientService.mockCrypto.getUserEncryptionKeyReturnValue = "ENC_KEY"
+
+        try await subject.unlockVaultWithPIN(pin: "1234")
+
+        XCTAssertEqual(biometricsRepository.restoreBiometricUnlockKeyReceivedArguments?.authKey, "ENC_KEY")
     }
 
     /// `unlockVaultWithPIN` restores the biometric key after a successful unlock when biometrics is enabled.
